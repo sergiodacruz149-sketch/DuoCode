@@ -32,7 +32,7 @@ export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnter
   const baseId = licao?.id || 'licao';
 
   const blocosCorretos = tokenizarDesafio(desafio);
-  const distractores = ['var x = ???', 'print()', 'end;', 'return null', 'alert("erro")'];
+  const distractores = ['var x = ?', 'print()', 'end;', 'return null', 'alert("erro")'];
   const bancoBlocos = baralhar([
     ...blocosCorretos,
     ...distractores.slice(0, Math.max(2, 6 - blocosCorretos.length))

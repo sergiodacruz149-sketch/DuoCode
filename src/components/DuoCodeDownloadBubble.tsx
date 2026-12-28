@@ -15,6 +15,10 @@ interface DownloadTarget {
   disabled?: boolean;
 }
 
+const SNOOZE_KEY = "duocode_ad_snooze_until_v1";
+const DOWNLOADED_KEY = "duocode_ad_downloaded_v1";
+const SNOOZE_MS = 5 * 60 * 1000;
+
 const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
   apk: {
     key: "apk",
@@ -84,6 +88,18 @@ function isStandaloneApp(): boolean {
   return false;
 }
 
+function shouldShowAdNow(): boolean {
+  if (isStandaloneApp()) return false;
+  try {
+    if (localStorage.getItem(DOWNLOADED_KEY) === "1") return false;
+    const until = Number(localStorage.getItem(SNOOZE_KEY) || "0");
+    if (Number.isFinite(until) && Date.now() < until) return false;
+  } catch {
+    // ignora bloqueio de storage
+  }
+  return true;
+}
+
 const backdropStyle: React.CSSProperties = {
   position: "fixed",
   inset: 0,
@@ -138,17 +154,34 @@ const closeBtnStyle: React.CSSProperties = {
 };
 
 export function DuoCodeDownloadBubble() {
-  const [hidden, setHidden] = useState(true);
-  const [adOpen, setAdOpen] = useState(true);
+  const [adOpen, setAdOpen] = useState(false);
   const [selected, setSelected] = useState<DownloadTarget | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [startedDownload, setStartedDownload] = useState(false);
 
   useEffect(() => {
-    setHidden(isStandaloneApp());
+    setAdOpen(shouldShowAdNow());
+
+    const timer = window.setInterval(() => {
+      if (shouldShowAdNow()) {
+        setAdOpen(true);
+      }
+    }, 15000);
+
+    return () => window.clearInterval(timer);
   }, []);
 
-  if (hidden || !adOpen) return null;
+  const dismissForFiveMinutes = () => {
+    try {
+      localStorage.setItem(SNOOZE_KEY, String(Date.now() + SNOOZE_MS));
+    } catch {
+      // ignora bloqueio de storage
+    }
+    setSelected(null);
+    setAdOpen(false);
+  };
+
+  if (!adOpen) return null;
 
   const openModal = (target: DownloadTarget) => {
     setSelected(target);
@@ -158,6 +191,12 @@ export function DuoCodeDownloadBubble() {
 
   const confirmAndDownload = () => {
     if (!selected?.url || selected.disabled || !agreed) return;
+    try {
+      localStorage.setItem(DOWNLOADED_KEY, "1");
+      localStorage.removeItem(SNOOZE_KEY);
+    } catch {
+      // ignora bloqueio de storage
+    }
     const link = document.createElement("a");
     link.href = selected.url;
     link.download = selected.fileName;
@@ -177,7 +216,7 @@ export function DuoCodeDownloadBubble() {
           aria-label="Anúncio DuoCode"
           style={backdropStyle}
           onClick={(e) => {
-            if (e.target === e.currentTarget) setAdOpen(false);
+            if (e.target === e.currentTarget) dismissForFiveMinutes();
           }}
         >
           <aside style={adCardStyle}>
@@ -209,7 +248,7 @@ export function DuoCodeDownloadBubble() {
               <button
                 type="button"
                 aria-label="Fechar anúncio"
-                onClick={() => setAdOpen(false)}
+                onClick={dismissForFiveMinutes}
                 style={closeBtnStyle}
               >
                 ✕
@@ -265,7 +304,7 @@ export function DuoCodeDownloadBubble() {
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
               <button
                 type="button"
-                onClick={() => setAdOpen(false)}
+                onClick={dismissForFiveMinutes}
                 style={{
                   border: "none",
                   background: "transparent",
