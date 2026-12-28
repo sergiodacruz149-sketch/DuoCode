@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, shell } = require('electron');
+﻿const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
 
 const APP_URL = process.env.DUOCODE_URL || 'https://duocode.vercel.app';
@@ -9,6 +9,7 @@ function createWindow() {
     height: 820,
     minWidth: 960,
     minHeight: 600,
+    title: 'DuoCode',
     icon: path.join(__dirname, 'build', 'icon.ico'),
     webPreferences: {
       contextIsolation: true,
@@ -17,6 +18,12 @@ function createWindow() {
   });
 
   win.loadURL(APP_URL);
+  win.setTitle('DuoCode');
+
+  win.webContents.on('page-title-updated', (event) => {
+    event.preventDefault();
+    win.setTitle('DuoCode');
+  });
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
@@ -25,6 +32,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
   createWindow();
 
   app.on('activate', () => {
