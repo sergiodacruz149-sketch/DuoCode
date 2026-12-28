@@ -275,7 +275,7 @@ function App() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 1_500_000) {
-      setErro('Escolhe uma imagem atÃ© 1.5 MB para a foto de perfil.')
+      setErro('Escolhe uma imagem até 1.5 MB para a foto de perfil.')
       return
     }
     const reader = new FileReader()
@@ -298,7 +298,7 @@ function App() {
     }
 
     if (modoAuth === 'register' && !senhaForteOk) {
-      setErro('A senha precisa de 8+ caracteres, maiÃºscula, minÃºscula, nÃºmero e sÃ­mbolo.')
+      setErro('A senha precisa de 8+ caracteres, maiúscula, minúscula, número e símbolo.')
       tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 2500)
       return
@@ -320,7 +320,7 @@ function App() {
         })
         const data = await res.json().catch(() => ({}))
         if (!res.ok) {
-          setErro(data?.error || 'NÃ£o foi possÃ­vel autenticar.')
+          setErro(data?.error || 'Não foi possível autenticar.')
           tocarSomJogo('erro', somAtivo)
           triggerMascot('disappointed', 3000)
           setAAutenticar(false)
@@ -339,7 +339,7 @@ function App() {
         setAAutenticar(false)
         return
       } catch {
-        // Fallback para modo local se o servidor nÃ£o estiver acessÃ­vel
+        // Fallback para modo local se o servidor não estiver acessível
       }
       setAAutenticar(false)
     }
@@ -347,13 +347,13 @@ function App() {
     const existente = buscarUsuario(nomeLimpo)
     if (modoAuth === 'login') {
       if (!existente) {
-        setErro('Conta nÃ£o encontrada. Muda para "Criar conta" para registares.')
+        setErro('Conta não encontrada. Muda para "Criar conta" para registares.')
         tocarSomJogo('erro', somAtivo)
         triggerMascot('disappointed', 3000)
         return
       }
       if (existente.senha !== senha) {
-        setErro('Essa palavra-passe nÃ£o corresponde a esta conta.')
+        setErro('Essa palavra-passe não corresponde a esta conta.')
         tocarSomJogo('erro', somAtivo)
         triggerMascot('disappointed', 3000)
         return
@@ -366,7 +366,7 @@ function App() {
     }
 
     if (existente) {
-      setErro('Esse nome jÃ¡ estÃ¡ em uso. Muda para "Iniciar sessÃ£o".')
+      setErro('Esse nome já está em uso. Muda para "Iniciar sessão".')
       tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 3000)
       return
@@ -429,7 +429,7 @@ function App() {
     triggerMascot('thinking', 1200)
 
     if (curso.id === 'js') {
-      const resultado = testarJavaScript(codigo[curso.id] || 'console.log("OlÃ¡, DuoCode!")')
+      const resultado = testarJavaScript(codigo[curso.id] || 'console.log("Olá, DuoCode!")')
       setSaida(resultado)
       const pareceErro = /erro|error|referenceerror|syntaxerror|typeerror/i.test(String(resultado))
       if (pareceErro) {
@@ -444,7 +444,7 @@ function App() {
     } else {
       tocarSomJogo('clique', somAtivo)
       setSaida(
-        'CÃ³digo guardado localmente. Para executar ' +
+        'Código guardado localmente. Para executar ' +
           curso.nome +
           ' usa "Avaliar com IA" ou o interpretador do ambiente.'
       )
@@ -548,7 +548,7 @@ function App() {
           <form onSubmit={entrar}>
             <label htmlFor="nome">{t(idiomaApp, 'lblNome')}</label>
             <div className="input-wrap">
-              <span>ðŸ‘¤</span>
+              <span>👤</span>
               <input
                 id="nome"
                 value={nome}
@@ -560,7 +560,7 @@ function App() {
 
             <label htmlFor="senha">{t(idiomaApp, 'lblSenha')}</label>
             <div className="input-wrap">
-              <span>ðŸ”’</span>
+              <span>🔒</span>
               <input
                 id="senha"
                 type={mostrarSenha ? "text" : "password"}
@@ -606,7 +606,7 @@ function App() {
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
-                      alt="PrÃ©via do perfil"
+                      alt="Prévia do perfil"
                       style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }}
                     />
                   ) : (
@@ -626,7 +626,7 @@ function App() {
                 : modoAuth === 'login'
                   ? t(idiomaApp, 'btnEntrar')
                   : t(idiomaApp, 'btnCriarConta')}{' '}
-              <span>â†’</span>
+              <span>→</span>
             </button>
           </form>
           <div className="local-note">
@@ -680,7 +680,7 @@ function App() {
               triggerMascot('determined', 2500)
             }}
           >
-            <span>âš¡</span> {t(idiomaApp, 'navTrilho')}
+            <span>⚡</span> {t(idiomaApp, 'navTrilho')}
           </button>
           <button
             className={pagina === 'comunidades' ? 'nav-item active' : 'nav-item'}
@@ -793,7 +793,7 @@ function App() {
               <div>
                 <div className="card-kicker">{t(idiomaApp, 'missaoDiaria')}</div>
                 <h1>
-                  {tr(idiomaApp, 'ola', { nome: user.nome })} <span className="wave">ðŸ‘‹</span>
+                  {tr(idiomaApp, 'ola', { nome: user.nome })} <span className="wave">👋</span>
                 </h1>
                 <p className="muted">{t(idiomaApp, 'prontoTrilho')}</p>
               </div>
@@ -825,7 +825,7 @@ function App() {
                     setPagina('aula')
                   }}
                 >
-                  {t(idiomaApp, 'jogarAgora')} <span>â†’</span>
+                  {t(idiomaApp, 'jogarAgora')} <span>→</span>
                 </button>
                 <div className="hero-progress">
                   <div>
@@ -850,7 +850,7 @@ function App() {
                 <p>{tr(idiomaApp, 'cursosSub', { count: cursos.length })}</p>
               </div>
               <button className="text-link" onClick={() => setPagina('cursos')}>
-                {t(idiomaApp, 'verTodos')} <span>â†’</span>
+                {t(idiomaApp, 'verTodos')} <span>→</span>
               </button>
             </div>
             <div className="course-grid">
@@ -889,7 +889,7 @@ function App() {
                       }}
                     >
                       {progressoCurso ? t(idiomaApp, 'continuarTrilho') : t(idiomaApp, 'comecarTrilho')}{' '}
-                      <span>â†’</span>
+                      <span>→</span>
                     </button>
                     <button
                       className="editor-shortcut"
@@ -952,7 +952,7 @@ function App() {
                         setPagina('aula')
                       }}
                     >
-                      {t(idiomaApp, 'abrirTrilho')} <span>â†’</span>
+                      {t(idiomaApp, 'abrirTrilho')} <span>→</span>
                     </button>
                     <button
                       className="editor-shortcut"
@@ -987,7 +987,7 @@ function App() {
                 {t(idiomaApp, 'voltarPainel')}
               </button>
               <span className="muted">
-                {curso.icon} {curso.nome} Â· {aulas.length}
+                {curso.icon} {curso.nome} · {aulas.length}
               </span>
             </div>
 
@@ -1028,7 +1028,7 @@ function App() {
                       tocarSomJogo('clique', somAtivo)
                       setModoRevisao(true)
                       setLicaoEmJogo(
-                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'RevisÃ£o', xp: 20 }
+                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão', xp: 20 }
                       )
                     }}
                     onToggleTreino={() => {
@@ -1100,7 +1100,7 @@ function App() {
                   '// ...'
                 }
                 onChange={(e) => guardarCodigo(e.target.value)}
-                aria-label={'Editor de cÃ³digo ' + curso.nome}
+                aria-label={'Editor de código ' + curso.nome}
               />
               <div className="editor-actions">
                 <button className="primary-btn" onClick={executarCodigo}>
@@ -1147,7 +1147,7 @@ function App() {
                 <div className="editor-output">
                   <b>
                     {t(idiomaApp, 'avaliarIa')}{' '}
-                    {avaliacaoIa.ok ? `Â· ${avaliacaoIa.pontuacao}/100` : ''}
+                    {avaliacaoIa.ok ? `· ${avaliacaoIa.pontuacao}/100` : ''}
                   </b>
                   <pre>
                     {avaliacaoIa.feedback}
