@@ -74,21 +74,28 @@ const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
   },
 };
 
+function isStandaloneApp(): boolean {
+  if (typeof window === "undefined") return true;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  if (cap?.isNativePlatform?.()) return true;
+  const ua = navigator.userAgent || "";
+  if (/Electron/i.test(ua)) return true;
+  if (window.location.protocol === "file:") return true;
+  return false;
+}
+
 export function DuoCodeDownloadBubble() {
-  const [isNativeApp, setIsNativeApp] = useState(false);
+  const [hidden, setHidden] = useState(true);
   const [bubbleOpen, setBubbleOpen] = useState(true);
   const [selected, setSelected] = useState<DownloadTarget | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [startedDownload, setStartedDownload] = useState(false);
 
   useEffect(() => {
-    const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
-    if (cap?.isNativePlatform?.()) {
-      setIsNativeApp(true);
-    }
+    setHidden(isStandaloneApp());
   }, []);
 
-  if (isNativeApp || !bubbleOpen) return null;
+  if (hidden || !bubbleOpen) return null;
 
   const openModal = (target: DownloadTarget) => {
     setSelected(target);
