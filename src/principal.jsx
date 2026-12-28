@@ -1,3 +1,4 @@
+import { DuoCodeDownloadBubble } from "./components/DuoCodeDownloadBubble";
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
@@ -7,6 +8,9 @@ document.body.style.padding = '0'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <>
+      <App />
+      <DuoCodeDownloadBubble />
+    </>
   </React.StrictMode>,
 )
