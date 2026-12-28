@@ -14,6 +14,7 @@ import {
   guardarEstadoJogo,
   carregarProgressoOnline,
   guardarTokenAuth,
+  limparSessaoAuth,
   carregarFilaErros,
   registarErroQuestao,
   removerErroQuestao
@@ -34,10 +35,13 @@ function readJson(key, fallback) {
 }
 
 function getApiBaseUrl() {
+  const fallback = 'https://duocode-api.onrender.com'
   try {
-    return (import.meta?.env?.VITE_API_URL || '').replace(/\/+$/, '')
+    const raw = import.meta?.env?.VITE_API_URL
+    const base = (raw && String(raw).trim()) || fallback
+    return base.replace(/\/+$/, '')
   } catch {
-    return ''
+    return fallback
   }
 }
 
@@ -315,7 +319,7 @@ function App() {
 
   function sair() {
     logout()
-    guardarTokenAuth('')
+    limparSessaoAuth()
     setUser(null)
     setPagina('inicio')
     setNome('')
@@ -975,7 +979,7 @@ function App() {
           </div>
         )}
 
-        {pagina === 'comunidades' && <Comunidades user={user} />}
+        {pagina === 'comunidades' && <Comunidades user={user} onSessaoExpirada={sair} />}
 
         {pagina === 'editor' && (
           <div className="page-content editor-page">
