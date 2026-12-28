@@ -1193,6 +1193,7 @@ function App() {
           </div>
         )}
       </main>
+      <DuoCodeDownloadBubble />
     </div>
   )
 }
