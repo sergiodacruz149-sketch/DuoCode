@@ -645,7 +645,7 @@ function App() {
         <div className="side-brand">
           <img src="/logo-duocode.png" alt="DuoCode" />
           <button className="close-menu" onClick={() => setMenu(false)}>
-            âÅ“•
+            ✕
           </button>
         </div>
         <div className="side-label">MENU</div>
@@ -659,7 +659,7 @@ function App() {
               triggerMascot('idle', 0)
             }}
           >
-            <span>âÅ’‚</span> {t(idiomaApp, 'navInicio')}
+            <span>⌂</span> {t(idiomaApp, 'navInicio')}
           </button>
           <button
             className={pagina === 'cursos' ? 'nav-item active' : 'nav-item'}
@@ -670,7 +670,7 @@ function App() {
               triggerMascot('curious', 2500)
             }}
           >
-            <span>â–¤</span> {t(idiomaApp, 'navCursos')}
+            <span>▤</span> {t(idiomaApp, 'navCursos')}
           </button>
           <button
             className={pagina === 'aula' ? 'nav-item active' : 'nav-item'}
@@ -692,7 +692,7 @@ function App() {
               triggerMascot('excited', 2500)
             }}
           >
-            <span>ðÅ¸’¬</span> {t(idiomaApp, 'navComunidades')}
+            <span>💬</span> {t(idiomaApp, 'navComunidades')}
           </button>
           <button
             className={pagina === 'conquistas' ? 'nav-item active' : 'nav-item'}
@@ -703,7 +703,7 @@ function App() {
               triggerMascot('excited', 3000)
             }}
           >
-            <span>ðÅ¸†</span> {t(idiomaApp, 'navConquistas')}
+            <span>🏆</span> {t(idiomaApp, 'navConquistas')}
           </button>
         </nav>
         <div className="sidebar-bottom">
@@ -713,7 +713,7 @@ function App() {
             <p>{t(idiomaApp, 'boasVindas')}</p>
           </div>
           <button className="nav-item logout-btn" onClick={sair}>
-            <span>â†ª</span> {t(idiomaApp, 'sair')}
+            <span>↪</span> {t(idiomaApp, 'sair')}
           </button>
           <div className="offline-tag">
             <span className="status-dot" /> {t(idiomaApp, 'progressoSync')}
@@ -725,7 +725,7 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <button className="hamburger" onClick={() => setMenu(true)}>
-            âËœ°
+            ☰
           </button>
           <div className="breadcrumb">
             DuoCode <span>/</span>{' '}
@@ -768,10 +768,10 @@ function App() {
               ))}
             </select>
             <div className="stat-chip fire">
-              ðÅ¸”¥ <b>{streak}</b>
+              🔥 <b>{streak}</b>
             </div>
             <div className="stat-chip xp-chip">
-              âÅ“¦ <b>{xp}</b>
+              ✦ <b>{xp}</b>
               <small>XP</small>
             </div>
             {user.avatarUrl ? (
@@ -799,7 +799,7 @@ function App() {
                 <p className="muted">{t(idiomaApp, 'prontoTrilho')}</p>
               </div>
               <div className="level-badge">
-                <span>âÅ“¦</span>
+                <span>✦</span>
                 <div>
                   <small>{t(idiomaApp, 'nivelLabel')}</small>
                   <b>{t(idiomaApp, 'nivelExplorador')}</b>
@@ -867,8 +867,8 @@ function App() {
                     <h3>{c.nome}</h3>
                     <p>{c.sub}</p>
                     <div className="course-meta">
-                      <span>â–¤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
-                      <span>âÅ“¦ {c.xp} XP</span>
+                      <span>▤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
+                      <span>✦ {c.xp} XP</span>
                     </div>
                     <div className="course-progress">
                       <div>
@@ -903,7 +903,7 @@ function App() {
                         triggerMascot('coding', 0)
                       }}
                     >
-                      âÅ’¨ {t(idiomaApp, 'editorLivre')}
+                      ⌨ {t(idiomaApp, 'editorLivre')}
                     </button>
                   </article>
                 )
@@ -932,8 +932,8 @@ function App() {
                     <h3>{c.nome}</h3>
                     <p>{c.sub}</p>
                     <div className="course-meta">
-                      <span>â–¤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
-                      <span>âÅ“¦ {c.xp} XP</span>
+                      <span>▤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
+                      <span>✦ {c.xp} XP</span>
                     </div>
                     <div className="course-progress">
                       <div>
@@ -966,7 +966,7 @@ function App() {
                         triggerMascot('coding', 0)
                       }}
                     >
-                      âÅ’¨ {t(idiomaApp, 'editorLivre')}
+                      ⌨ {t(idiomaApp, 'editorLivre')}
                     </button>
                   </article>
                 )
@@ -1152,7 +1152,7 @@ function App() {
                   </b>
                   <pre>
                     {avaliacaoIa.feedback}
-                    {avaliacaoIa.proximaDica ? `\n\nðÅ¸’¡ ${avaliacaoIa.proximaDica}` : ''}
+                    {avaliacaoIa.proximaDica ? `\n\n💡 ${avaliacaoIa.proximaDica}` : ''}
                   </pre>
                 </div>
               )}
