@@ -69,6 +69,46 @@ async function authMiddleware(req, res, next) {
   next()
 }
 
+function normalizarHistorico(historico = []) {
+  if (!Array.isArray(historico)) return []
+  return historico
+    .slice(-6)
+    .filter((m) => m && (m.autor === 'user' || m.autor === 'tutor') && m.texto)
+    .map((m) => ({
+      role: m.autor === 'user' ? 'user' : 'model',
+      parts: [{ text: String(m.texto).slice(0, 1200) }]
+    }))
+}
+
+async function chamarGemini({ systemInstruction, contents, temperature = 0.55, jsonMode = true }) {
+  const apiKey = process.env.GEMINI_API_KEY
+  if (!apiKey) return null
+
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: {
+        temperature,
+        ...(jsonMode ? { responseMimeType: 'application/json' } : {})
+      }
+    })
+  })
+
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '')
+    throw new Error(txt || `Gemini HTTP ${res.status}`)
+  }
+
+  const data = await res.json().catch(() => null)
+  return data?.candidates?.[0]?.content?.parts?.[0]?.text || null
+}
+
 async function initDb() {
   if (!pool) {
     console.warn('[DB] DATABASE_URL não definida — rotas /api/* em modo offline.')
@@ -132,7 +172,6 @@ async function initDb() {
     );
   `)
 
-  // Cria uma comunidade geral por defeito se não existir nenhuma
   const countGroups = await pool.query('SELECT COUNT(*)::int AS total FROM community_groups')
   if (countGroups.rows[0].total === 0) {
     await pool.query(
@@ -260,7 +299,81 @@ app.post('/api/progress/sync', authMiddleware, async (req, res) => {
   return res.json({ ok: true })
 })
 
-// ---------- AI PACKS ----------
+// ---------- AI TUTOR & PACKS ----------
+app.post('/api/ai/grade', async (req, res) => {
+  const {
+    cursoId = 'pseudocodigo',
+    cursoNome = 'Pseudocódigo',
+    aulaTitulo = '',
+    codigo = '',
+    enunciado = '',
+    perguntaTutor = '',
+    historico = [],
+    idioma = 'pt-PT',
+    xp = 0
+  } = req.body || {}
+
+  const systemInstruction = [
+    'És a Coruja Mentor, o tutor inteligente do DuoCode.',
+    'Responde sempre no idioma pedido pelo utilizador, de forma clara, direta e útil.',
+    'Responde a qualquer pergunta: sobre o DuoCode (cursos, trilho, editor, comunidades, conquistas, áudio, 10 línguas, autoria de Sérgio Da Cruz / DC) e a dúvidas gerais de programação, lógica ou explicações.',
+    'Quando houver código, aponta o bug real, explica o porquê e dá o próximo passo.',
+    'Responde APENAS com JSON válido: {"aprovado":boolean,"pontuacao":number,"mascoteState":"excited|enthusiastic|determined|curious|angryThinking|bugPanic","feedback":"string","proximaDica":"string"}.'
+  ].join(' ')
+
+  const contextoAtual = [
+    `Idioma: ${idioma}`,
+    `Curso: ${cursoNome} (${cursoId})`,
+    `Fase atual: ${aulaTitulo || enunciado || 'Geral'}`,
+    `XP do aluno: ${xp}`,
+    codigo ? `Código atual:\n${String(codigo).slice(0, 2500)}` : 'Código atual: (vazio)',
+    `Mensagem do utilizador: ${perguntaTutor || enunciado || 'Ajuda-me nesta fase.'}`
+  ].join('\n\n')
+
+  try {
+    const rawText = await chamarGemini({
+      systemInstruction,
+      contents: [
+        ...normalizarHistorico(historico),
+        { role: 'user', parts: [{ text: contextoAtual }] }
+      ],
+      temperature: 0.55,
+      jsonMode: true
+    })
+
+    if (!rawText) {
+      return res.json({
+        ok: true,
+        fallback: true,
+        aprovado: true,
+        pontuacao: 88,
+        mascoteState: 'curious',
+        feedback:
+          'O DuoCode foi criado por Sérgio Da Cruz (DC) e reúne trilhos interativos, editor, comunidades e tutor IA. Configura GEMINI_API_KEY no Render para respostas abertas de LLM em tempo real.',
+        proximaDica: 'Adiciona GEMINI_API_KEY nas variáveis de ambiente do Render e faz Manual Deploy.'
+      })
+    }
+
+    let parsed = null
+    try {
+      parsed = JSON.parse(rawText)
+    } catch {
+      parsed = { feedback: rawText }
+    }
+
+    return res.json({
+      ok: true,
+      aprovado: Boolean(parsed?.aprovado ?? true),
+      pontuacao: Number(parsed?.pontuacao ?? 92),
+      mascoteState: parsed?.mascoteState || 'excited',
+      feedback: String(parsed?.feedback || rawText || 'Sem resposta.'),
+      proximaDica: String(parsed?.proximaDica || '')
+    })
+  } catch (err) {
+    return res.status(500).json({ error: err?.message || 'Erro interno no tutor IA' })
+  }
+})
+
 app.get('/api/ai/pack/:cursoId', async (req, res) => {
   if (!pool) return res.status(404).json({ pack: null })
   const result = await pool.query('SELECT payload FROM ai_course_packs WHERE curso_id = $1', [req.params.cursoId])
@@ -268,18 +381,56 @@ app.get('/api/ai/pack/:cursoId', async (req, res) => {
 })
 
 app.post('/api/ai/pack', async (req, res) => {
-  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
-  const { cursoId, payload } = req.body || {}
-  if (!cursoId || !payload) return res.status(400).json({ error: 'cursoId e payload obrigatórios.' })
-  await pool.query(
-    `
-    INSERT INTO ai_course_packs (curso_id, payload, updated_at)
-    VALUES ($1, $2::jsonb, NOW())
-    ON CONFLICT (curso_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
-    `,
-    [cursoId, JSON.stringify(payload)]
-  )
-  return res.json({ ok: true })
+  const { cursoId, cursoNome, nivel = 'Iniciante', quantidade = 4, idioma = 'pt-PT', payload } = req.body || {}
+  if (!cursoId) return res.status(400).json({ error: 'cursoId obrigatório.' })
+
+  // Compatibilidade com gravação direta de payload no PostgreSQL
+  if (payload && pool) {
+    await pool.query(
+      `
+      INSERT INTO ai_course_packs (curso_id, payload, updated_at)
+      VALUES ($1, $2::jsonb, NOW())
+      ON CONFLICT (curso_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+      `,
+      [cursoId, JSON.stringify(payload)]
+    )
+    return res.json({ ok: true })
+  }
+
+  const licoesFallback = Array.from({ length: Number(quantidade) || 4 }, (_, i) => ({
+    id: `${cursoId}-ia-${Date.now()}-${i + 1}`,
+    titulo: `Desafio IA #${i + 1} (${cursoNome || cursoId})`,
+    tipo: 'Prática guiada',
+    xp: 25 + i * 5,
+    origem: 'ia',
+    desafio: `Resolve um exercício prático de ${cursoNome || cursoId} (${nivel}).`,
+    dicaTutor: 'Divide em entrada, lógica e saída.'
+  }))
+
+  try {
+    const raw = await chamarGemini({
+      systemInstruction:
+        'Gera aulas curtas de programação em JSON válido: {"licoes":[{"titulo":"string","tipo":"string","xp":number,"desafio":"string","dicaTutor":"string"}]}. Responde no idioma pedido.',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: `Curso: ${cursoNome || cursoId}, Nível: ${nivel}, Quantidade: ${quantidade}, Idioma: ${idioma}`
+            }
+          ]
+        }
+      ],
+      temperature: 0.6,
+      jsonMode: true
+    })
+
+    const parsed = raw ? JSON.parse(raw) : null
+    const licoes = Array.isArray(parsed?.licoes) && parsed.licoes.length > 0 ? parsed.licoes : licoesFallback
+    return res.json({ cursoId, idioma, licoes })
+  } catch {
+    return res.json({ cursoId, idioma, licoes: licoesFallback })
+  }
 })
 
 // ---------- COMUNIDADES & GRUPOS ----------
