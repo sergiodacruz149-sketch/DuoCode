@@ -1,0 +1,294 @@
+.duocode-trilho-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.duocode-hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  background: #f3f6fa;
+  border: 1px solid #dbe3ec;
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+
+.hud-item {
+  font-size: 0.95rem;
+}
+
+.hud-btn,
+.btn-primario,
+.btn-secundario,
+.btn-verificar,
+.btn-continuar {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-primario,
+.btn-verificar,
+.btn-continuar {
+  background: #58cc02;
+  color: #fff;
+  box-shadow: 0 4px 0 #46a302;
+}
+
+.btn-secundario,
+.hud-btn {
+  background: #fff;
+  color: #1f2937;
+  border: 1px solid #cbd5e1;
+}
+
+.duocode-trilho-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.duocode-aviso {
+  font-size: 0.88rem;
+  color: #475569;
+  margin: 0;
+}
+
+.duocode-caminho {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 12px 8px;
+}
+
+.no-linha {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.no-linha.direita {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.no-circulo {
+  width: 72px;
+  height: 72px;
+  border-radius: 999px;
+  border: none;
+  color: #fff;
+  font-size: 1.35rem;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.no-pendente,
+.no-atual {
+  background: #58cc02;
+  box-shadow: 0 6px 0 #46a302;
+}
+
+.no-concluido {
+  background: #1cb0f6;
+  box-shadow: 0 6px 0 #1485bd;
+}
+
+.no-dourado {
+  background: #ffc800;
+  color: #1f2937;
+  box-shadow: 0 6px 0 #d4a300;
+}
+
+.no-bloqueado {
+  background: #cbd5e1;
+  color: #64748b;
+  box-shadow: 0 6px 0 #94a3b8;
+  cursor: not-allowed;
+}
+
+.no-titulo {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.no-sub {
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+/* Sessão de jogo */
+.duocode-sessao {
+  display: flex;
+  flex-direction: column;
+  min-height: 72vh;
+  justify-content: space-between;
+  background: #fff;
+  border-radius: 18px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+}
+
+.sessao-topo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.btn-fechar {
+  background: transparent;
+  border: none;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.barra-progresso {
+  flex: 1;
+  height: 14px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.barra-fill {
+  height: 100%;
+  background: #58cc02;
+  transition: width 0.25s ease;
+}
+
+.sessao-vidas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.combo-badge {
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #fdba74;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.82rem;
+}
+
+.sessao-corpo {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tag-revisao {
+  align-self: flex-start;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.sessao-prompt {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.sessao-contexto {
+  margin: 0;
+  color: #475569;
+}
+
+.opcoes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.opcao-card {
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  background: #fff;
+  cursor: pointer;
+}
+
+.opcao-card.selecionada {
+  border-color: #1cb0f6;
+  background: #f0f9ff;
+}
+
+.zona-resposta,
+.banco-blocos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+  padding: 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+}
+
+.placeholder-blocos {
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.bloco-chip {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid #94a3b8;
+  background: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bloco-chip.usado {
+  opacity: 0.35;
+}
+
+.editor-rapido {
+  width: 100%;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  padding: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.sessao-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  background: #f8fafc;
+  border-top: 2px solid #e2e8f0;
+}
+
+.sessao-rodape.ok {
+  background: #d7ffb8;
+  border-top-color: #58cc02;
+  color: #2b6b00;
+}
+
+.sessao-rodape.erro {
+  background: #ffdfe0;
+  border-top-color: #ff4b4b;
+  color: #9f1239;
+}
+
+.rodape-texto p {
+  margin: 4px 0 0;
+}

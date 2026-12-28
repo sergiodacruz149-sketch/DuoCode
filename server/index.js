@@ -1,0 +1,391 @@
+import express from 'express'
+import cors from 'cors'
+import crypto from 'crypto'
+import pg from 'pg'
+import dotenv from 'dotenv'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+dotenv.config({ path: path.join(__dirname, '.env') })
+
+const { Pool } = pg
+const app = express()
+app.use(cors())
+app.use(express.json({ limit: '5mb' }))
+
+const PORT = process.env.PORT || 8787
+const AUTH_SECRET = process.env.AUTH_SECRET || 'duocode-dev-secret-altera-em-producao'
+const pool = process.env.DATABASE_URL
+  ? new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } })
+  : null
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex')
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex')
+  return `${salt}:${derived}`
+}
+
+function verifyPassword(password, stored) {
+  const [salt, key] = String(stored || '').split(':')
+  if (!salt || !key) return false
+  const derived = crypto.scryptSync(password, salt, 64)
+  const keyBuf = Buffer.from(key, 'hex')
+  return derived.length === keyBuf.length && crypto.timingSafeEqual(derived, keyBuf)
+}
+
+function validarSenhaForte(senha) {
+  const s = String(senha || '')
+  return (
+    s.length >= 8 &&
+    /[A-Z]/.test(s) &&
+    /[a-z]/.test(s) &&
+    /[0-9]/.test(s) &&
+    /[^A-Za-z0-9]/.test(s)
+  )
+}
+
+function signToken(payload) {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('base64url')
+  return `${data}.${sig}`
+}
+
+function verifyToken(token) {
+  if (!token) return null
+  const [data, sig] = String(token).split('.')
+  if (!data || !sig) return null
+  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('base64url')
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null
+  return JSON.parse(Buffer.from(data, 'base64url').toString('utf8'))
+}
+
+async function authMiddleware(req, res, next) {
+  const header = req.headers.authorization || ''
+  const token = header.startsWith('Bearer ') ? header.slice(7) : ''
+  const payload = verifyToken(token)
+  if (!payload?.userId) return res.status(401).json({ error: 'Sessão inválida ou expirada.' })
+  req.user = payload
+  next()
+}
+
+async function initDb() {
+  if (!pool) {
+    console.warn('[DB] DATABASE_URL não definida — rotas /api/* em modo offline.')
+    return
+  }
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id BIGSERIAL PRIMARY KEY,
+      username TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
+      avatar_url TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+
+    CREATE TABLE IF NOT EXISTS game_progress (
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      curso_id TEXT NOT NULL,
+      xp_total INTEGER DEFAULT 0,
+      coracoes INTEGER DEFAULT 5,
+      ofensiva_dias INTEGER DEFAULT 1,
+      ultimo_dia_ativo TEXT,
+      modo_treino_sem_vidas BOOLEAN DEFAULT FALSE,
+      som_ativo BOOLEAN DEFAULT TRUE,
+      concluidas_ids JSONB DEFAULT '[]'::jsonb,
+      perfeitas_ids JSONB DEFAULT '[]'::jsonb,
+      fila_erros JSONB DEFAULT '[]'::jsonb,
+      updated_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (user_id, curso_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS ai_course_packs (
+      curso_id TEXT PRIMARY KEY,
+      payload JSONB NOT NULL,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS community_groups (
+      id BIGSERIAL PRIMARY KEY,
+      nome TEXT NOT NULL,
+      descricao TEXT DEFAULT '',
+      criado_por BIGINT REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+
+    CREATE TABLE IF NOT EXISTS community_members (
+      group_id BIGINT NOT NULL REFERENCES community_groups(id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      joined_at TIMESTAMPTZ DEFAULT NOW(),
+      PRIMARY KEY (group_id, user_id)
+    );
+
+    CREATE TABLE IF NOT EXISTS community_messages (
+      id BIGSERIAL PRIMARY KEY,
+      group_id BIGINT NOT NULL REFERENCES community_groups(id) ON DELETE CASCADE,
+      user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      tipo TEXT DEFAULT 'texto',
+      conteudo TEXT DEFAULT '',
+      project_meta JSONB,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    );
+  `)
+
+  // Cria uma comunidade geral por defeito se não existir nenhuma
+  const countGroups = await pool.query('SELECT COUNT(*)::int AS total FROM community_groups')
+  if (countGroups.rows[0].total === 0) {
+    await pool.query(
+      `INSERT INTO community_groups (nome, descricao) VALUES ($1, $2)`,
+      ['Comunidade Geral DuoCode', 'Espaço para tirar dúvidas, conversar e partilhar projetos.']
+    )
+  }
+
+  console.log('[DB] Tabelas PostgreSQL prontas (incluindo Comunidades).')
+}
+
+// ---------- AUTH ----------
+app.post('/api/auth/register', async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const username = String(req.body?.nome || req.body?.username || '').trim()
+  const senha = String(req.body?.senha || req.body?.password || '')
+  const avatarUrl = String(req.body?.avatarUrl || '').trim() || null
+
+  if (!username || !senha) {
+    return res.status(400).json({ error: 'Nome e palavra-passe obrigatórios.' })
+  }
+  if (!validarSenhaForte(senha)) {
+    return res.status(400).json({
+      error: 'A senha precisa de no mínimo 8 caracteres, 1 maiúscula, 1 minúscula, 1 número e 1 símbolo.'
+    })
+  }
+  if (avatarUrl && avatarUrl.length > 2_000_000) {
+    return res.status(400).json({ error: 'A foto de perfil é demasiado grande.' })
+  }
+
+  try {
+    const existing = await pool.query('SELECT id FROM users WHERE LOWER(username) = LOWER($1)', [username])
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: 'Esse nome já está em uso.' })
+    }
+    const passwordHash = hashPassword(senha)
+    const created = await pool.query(
+      'INSERT INTO users (username, password_hash, avatar_url) VALUES ($1, $2, $3) RETURNING id, username, avatar_url',
+      [username, passwordHash, avatarUrl]
+    )
+    const user = created.rows[0]
+    const token = signToken({ userId: user.id, username: user.username })
+    return res.status(201).json({
+      token,
+      user: { id: user.id, nome: user.username, avatarUrl: user.avatar_url }
+    })
+  } catch (err) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+app.post('/api/auth/login', async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const username = String(req.body?.nome || req.body?.username || '').trim()
+  const senha = String(req.body?.senha || req.body?.password || '')
+  if (!username || !senha) return res.status(400).json({ error: 'Nome e palavra-passe obrigatórios.' })
+
+  try {
+    const result = await pool.query(
+      'SELECT id, username, password_hash, avatar_url FROM users WHERE LOWER(username) = LOWER($1)',
+      [username]
+    )
+    const row = result.rows[0]
+    if (!row || !verifyPassword(senha, row.password_hash)) {
+      return res.status(401).json({ error: 'Credenciais inválidas.' })
+    }
+    const token = signToken({ userId: row.id, username: row.username })
+    return res.json({
+      token,
+      user: { id: row.id, nome: row.username, avatarUrl: row.avatar_url }
+    })
+  } catch (err) {
+    return res.status(500).json({ error: err.message })
+  }
+})
+
+// ---------- PROGRESS ----------
+app.get('/api/progress/:cursoId', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const result = await pool.query(
+    'SELECT * FROM game_progress WHERE user_id = $1 AND curso_id = $2',
+    [req.user.userId, req.params.cursoId]
+  )
+  return res.json({ progress: result.rows[0] || null })
+})
+
+app.post('/api/progress/sync', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const { cursoId, estado = {}, filaErros = [] } = req.body || {}
+  if (!cursoId) return res.status(400).json({ error: 'cursoId obrigatório.' })
+
+  await pool.query(
+    `
+    INSERT INTO game_progress (
+      user_id, curso_id, xp_total, coracoes, ofensiva_dias, ultimo_dia_ativo,
+      modo_treino_sem_vidas, som_ativo, concluidas_ids, perfeitas_ids, fila_erros, updated_at
+    )
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11::jsonb, NOW())
+    ON CONFLICT (user_id, curso_id) DO UPDATE SET
+      xp_total = GREATEST(game_progress.xp_total, EXCLUDED.xp_total),
+      coracoes = EXCLUDED.coracoes,
+      ofensiva_dias = GREATEST(game_progress.ofensiva_dias, EXCLUDED.ofensiva_dias),
+      ultimo_dia_ativo = EXCLUDED.ultimo_dia_ativo,
+      modo_treino_sem_vidas = EXCLUDED.modo_treino_sem_vidas,
+      som_ativo = EXCLUDED.som_ativo,
+      concluidas_ids = EXCLUDED.concluidas_ids,
+      perfeitas_ids = EXCLUDED.perfeitas_ids,
+      fila_erros = EXCLUDED.fila_erros,
+      updated_at = NOW()
+    `,
+    [
+      req.user.userId,
+      cursoId,
+      Number(estado.xpTotal || 0),
+      Number(estado.coracoes ?? 5),
+      Number(estado.ofensivaDias ?? 1),
+      String(estado.ultimoDiaAtivo || new Date().toISOString().slice(0, 10)),
+      Boolean(estado.modoTreinoSemVidas),
+      estado.somAtivo !== false,
+      JSON.stringify(estado.concluidasIds || []),
+      JSON.stringify(estado.perfeitasIds || []),
+      JSON.stringify(filaErros || [])
+    ]
+  )
+  return res.json({ ok: true })
+})
+
+// ---------- AI PACKS ----------
+app.get('/api/ai/pack/:cursoId', async (req, res) => {
+  if (!pool) return res.status(404).json({ pack: null })
+  const result = await pool.query('SELECT payload FROM ai_course_packs WHERE curso_id = $1', [req.params.cursoId])
+  return res.json({ pack: result.rows[0]?.payload || null })
+})
+
+app.post('/api/ai/pack', async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const { cursoId, payload } = req.body || {}
+  if (!cursoId || !payload) return res.status(400).json({ error: 'cursoId e payload obrigatórios.' })
+  await pool.query(
+    `
+    INSERT INTO ai_course_packs (curso_id, payload, updated_at)
+    VALUES ($1, $2::jsonb, NOW())
+    ON CONFLICT (curso_id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()
+    `,
+    [cursoId, JSON.stringify(payload)]
+  )
+  return res.json({ ok: true })
+})
+
+// ---------- COMUNIDADES & GRUPOS ----------
+app.get('/api/groups', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const result = await pool.query(
+    `
+    SELECT
+      g.id, g.nome, g.descricao, g.created_at,
+      COUNT(DISTINCT m.user_id)::int AS membros_count,
+      BOOL_OR(m.user_id = $1) AS sou_membro
+    FROM community_groups g
+    LEFT JOIN community_members m ON m.group_id = g.id
+    GROUP BY g.id
+    ORDER BY g.created_at DESC
+    `,
+    [req.user.userId]
+  )
+  return res.json({ groups: result.rows })
+})
+
+app.post('/api/groups', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const nome = String(req.body?.nome || '').trim()
+  const descricao = String(req.body?.descricao || '').trim()
+  if (!nome) return res.status(400).json({ error: 'Dá um nome ao grupo.' })
+
+  const created = await pool.query(
+    'INSERT INTO community_groups (nome, descricao, criado_por) VALUES ($1, $2, $3) RETURNING *',
+    [nome, descricao, req.user.userId]
+  )
+  const group = created.rows[0]
+  await pool.query(
+    'INSERT INTO community_members (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+    [group.id, req.user.userId]
+  )
+  return res.status(201).json({ group })
+})
+
+app.post('/api/groups/:groupId/join', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  await pool.query(
+    'INSERT INTO community_members (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+    [req.params.groupId, req.user.userId]
+  )
+  return res.json({ ok: true })
+})
+
+app.get('/api/groups/:groupId/messages', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const result = await pool.query(
+    `
+    SELECT
+      m.id, m.group_id, m.user_id, m.tipo, m.conteudo, m.project_meta, m.created_at,
+      u.username AS autor_nome, u.avatar_url AS autor_avatar
+    FROM community_messages m
+    JOIN users u ON u.id = m.user_id
+    WHERE m.group_id = $1
+    ORDER BY m.created_at ASC
+    LIMIT 100
+    `,
+    [req.params.groupId]
+  )
+  return res.json({ messages: result.rows })
+})
+
+app.post('/api/groups/:groupId/messages', authMiddleware, async (req, res) => {
+  if (!pool) return res.status(503).json({ error: 'Base de dados online não configurada.' })
+  const tipo = req.body?.tipo === 'projeto' ? 'projeto' : 'texto'
+  const conteudo = String(req.body?.conteudo || '').trim()
+  const projectMeta = tipo === 'projeto' ? req.body?.projectMeta || null : null
+
+  if (!conteudo && !projectMeta) {
+    return res.status(400).json({ error: 'Escreve uma mensagem ou preenche o projeto.' })
+  }
+
+  await pool.query(
+    'INSERT INTO community_members (group_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+    [req.params.groupId, req.user.userId]
+  )
+
+  const inserted = await pool.query(
+    `
+    INSERT INTO community_messages (group_id, user_id, tipo, conteudo, project_meta)
+    VALUES ($1, $2, $3, $4, $5::jsonb)
+    RETURNING id, group_id, user_id, tipo, conteudo, project_meta, created_at
+    `,
+    [req.params.groupId, req.user.userId, tipo, conteudo, projectMeta ? JSON.stringify(projectMeta) : null]
+  )
+
+  const userRes = await pool.query('SELECT username, avatar_url FROM users WHERE id = $1', [req.user.userId])
+  const u = userRes.rows[0] || {}
+  return res.status(201).json({
+    message: {
+      ...inserted.rows[0],
+      autor_nome: u.username,
+      autor_avatar: u.avatar_url
+    }
+  })
+})
+
+initDb()
+  .then(() => {
+    app.listen(PORT, () => console.log(`[DuoCode API] a correr em http://localhost:${PORT}`))
+  })
+  .catch((err) => {
+    console.error('[DB] Falha ao iniciar:', err.message)
+    app.listen(PORT, () => console.log(`[DuoCode API] sem BD em http://localhost:${PORT}`))
+  })

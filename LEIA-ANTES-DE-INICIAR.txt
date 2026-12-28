@@ -1,0 +1,26 @@
+DUOCODE LOCAL EXPANDIDO v1.3
+Criadores: Helton Gustavo e Osvaldo Da Cruz
+
+IMPORTANTE: Esta pasta ja inclui uma copia das dependencias npm para Windows.
+Nao precisas executar npm install primeiro se as dependencias estiverem completas.
+
+COMO INICIAR
+1. Extrai a pasta completa do ZIP para Documentos ou Ambiente de Trabalho.
+2. Abre a pasta DuoCode_Local_Expandido_v1.3.
+3. Faz duplo clique em INICIAR-DUOCODE.cmd.
+4. Espera aparecer o endereco local no terminal.
+5. Abre http://localhost:5173 no navegador (ou usa o endereco que aparecer).
+6. Para encerrar, volta ao terminal e carrega Ctrl+C.
+
+Se aparecer erro de dependencia, liga a Internet, abre CMD nesta pasta e executa:
+  npm install
+Depois inicia novamente com INICIAR-DUOCODE.cmd.
+
+DADOS LOCAIS
+O progresso e os codigos sao guardados no armazenamento local do navegador deste dispositivo.
+Usa a opcao de exportacao na aplicacao para fazer copia de seguranca. Limpar os dados do navegador pode apagar esses dados.
+
+LIMITACOES
+A execucao real de PHP, C#, C++, Python e React nao e garantida apenas pelo navegador; esta versao guarda o codigo e testa JavaScript no browser. Esta aplicacao nao tem sincronizacao online nem base de dados central.
+
+Se o Windows Defender ou o antivirus bloquear algum ficheiro, nao desactives a proteccao: envia a mensagem de erro para ser analisada.

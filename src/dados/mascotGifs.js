@@ -1,0 +1,20 @@
+export const MASCOT_GIFS = {
+  idle: "/mascote-duo-normal.gif",
+  speaking: "/mascote-duo-falar.gif",
+  coding: "/mascots/owl/coding.gif",
+  thinking: "/mascots/owl/thinking.gif",
+  angryThinking: "/mascots/owl/angry-thinking.gif",
+  determined: "/mascots/owl/determined.gif",
+  curious: "/mascots/owl/curious.gif",
+  enthusiastic: "/mascots/owl/enthusiastic.gif",
+  excited: "/mascots/owl/excited.gif",
+  disappointed: "/mascots/owl/disappointed.gif",
+  sad: "/mascots/owl/sad.gif",
+  annoyed: "/mascots/owl/annoyed.gif",
+  missing: "/mascots/owl/missing.gif",
+  sleepy: "/mascots/owl/sleepy.gif",
+  bugPanic: "/mascots/owl/bug-panic.gif",
+  emotion1: "/mascots/owl/emotion-1.gif",
+  emotion2: "/mascots/owl/emotion-2.gif",
+  emotion3: "/mascots/owl/emotion-3.gif"
+};

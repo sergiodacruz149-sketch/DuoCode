@@ -1,0 +1,27 @@
+.mascote-wrap,
+.sidebar-owl,
+.hero-mascot {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+.duocode-mascot {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Ajuda caso algum GIF antigo tenha fundo branco sobre superfícies claras */
+.duocode-mascot.recorte-claro {
+  mix-blend-mode: multiply;
+}
+

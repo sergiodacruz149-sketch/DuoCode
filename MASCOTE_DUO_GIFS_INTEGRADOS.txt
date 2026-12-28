@@ -1,0 +1,6 @@
+DuoCode v1.7 — GIFs da mascote integrados.
+
+public/mascote-duo-normal.gif: animação normal.
+public/mascote-duo-falar.gif: animação com o bico aberto.
+src/componentes/Mascote.jsx alterna automaticamente entre as duas animações.
+Nota: esta alteração integra os GIFs; não representa validação completa de todas as funcionalidades da aplicação.

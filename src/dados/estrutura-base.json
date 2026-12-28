@@ -1,0 +1,12 @@
+{
+  "app": "DuoCode",
+  "schemaVersion": 1,
+  "description": "Esquema ilustrativo da base de dados JSON local",
+  "tables": {
+    "users": "Lista de perfis locais de demonstração",
+    "progress": "XP, sequência e lições concluídas",
+    "codeFiles": "Código guardado por ID de curso",
+    "settings": "Preferências do utilizador",
+    "activity": "Últimas acções realizadas no dispositivo"
+  }
+}

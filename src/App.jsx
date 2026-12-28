@@ -1,0 +1,1095 @@
+import { useEffect, useRef, useState } from 'react'
+import { getLogado, setLogado, logout, buscarUsuario, salvarUsuario } from './database/db.js'
+import './estilos/global.css'
+import './estilos/animacoes.css'
+import './estilos/duocode-jogo.css'
+import './estilos/duocode-mascote.css'
+import { cursos } from './dados/cursos.js'
+import { obterLicoes } from './dados/licoes.js'
+import { localDatabase } from './database/localDatabase.js'
+import { testarJavaScript, guardarCodigo as guardarCodigoLocal } from './logica/editor.js'
+import { obterPacoteLocal, gerarPacoteCursoIa, avaliarExercicioIa } from './servicos/conteudoIa.js'
+import {
+  carregarEstadoJogo,
+  guardarEstadoJogo,
+  carregarProgressoOnline,
+  guardarTokenAuth,
+  carregarFilaErros,
+  registarErroQuestao,
+  removerErroQuestao
+} from './servicos/repositorioDados.js'
+import MascoteComponente from './componentes/Mascote.jsx'
+import { OwlMascot } from './componentes/OwlMascot.jsx'
+import TrilhoCurso from './componentes/TrilhoCurso.jsx'
+import SessaoJogo from './componentes/SessaoJogo.jsx'
+import Comunidades from './componentes/Comunidades.jsx'
+
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : fallback
+  } catch {
+    return fallback
+  }
+}
+
+function getApiBaseUrl() {
+  try {
+    return (import.meta?.env?.VITE_API_URL || '').replace(/\/+$/, '')
+  } catch {
+    return ''
+  }
+}
+
+function Mascote({ small = false, state = 'idle', useGifMap = true }) {
+  if (useGifMap) {
+    return (
+      <div className={small ? 'mascote-wrap is-small' : 'mascote-wrap'}>
+        <OwlMascot state={state} alt="Mascote DuoCode" />
+      </div>
+    )
+  }
+  return <MascoteComponente small={small} />
+}
+
+function App() {
+  const [user, setUser] = useState(null)
+  const [modoAuth, setModoAuth] = useState('login')
+  const [nome, setNome] = useState('')
+  const [senha, setSenha] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [erro, setErro] = useState('')
+  const [aAutenticar, setAAutenticar] = useState(false)
+  const [pagina, setPagina] = useState('inicio')
+  const [curso, setCurso] = useState(cursos[0])
+  const [aulaIndex, setAulaIndex] = useState(0)
+  const [concluidas, setConcluidas] = useState(() => readJson('duocode_aulas', []))
+  const [xp, setXp] = useState(() => Number(localStorage.getItem('duocode_xp') || 0))
+  const [streak, setStreak] = useState(() => Number(localStorage.getItem('duocode_streak') || 1))
+  const [menu, setMenu] = useState(false)
+  const [codigo, setCodigo] = useState(() => readJson('duocode_codigo', {}))
+  const [saida, setSaida] = useState('')
+  const [executado, setExecutado] = useState(false)
+
+  const [pacote, setPacote] = useState(() => obterPacoteLocal(cursos[0].id))
+  const [carregandoIa, setCarregandoIa] = useState(false)
+  const [statusIa, setStatusIa] = useState('')
+  const [avaliandoIa, setAvaliandoIa] = useState(false)
+  const [avaliacaoIa, setAvaliacaoIa] = useState(null)
+
+  const [estadoJogo, setEstadoJogo] = useState(() => ({
+    ...carregarEstadoJogo(cursos[0].id),
+    somAtivo: true
+  }))
+  const [filaErros, setFilaErros] = useState(() => carregarFilaErros(cursos[0].id))
+  const [licaoEmJogo, setLicaoEmJogo] = useState(null)
+  const [modoRevisao, setModoRevisao] = useState(false)
+
+  const [mascotState, setMascotState] = useState('idle')
+  const errorStreakRef = useRef(0)
+  const typingTimerRef = useRef(null)
+
+  const regrasSenha = {
+    tamanho: senha.length >= 8,
+    maiuscula: /[A-Z]/.test(senha),
+    minuscula: /[a-z]/.test(senha),
+    numero: /[0-9]/.test(senha),
+    simbolo: /[^A-Za-z0-9]/.test(senha)
+  }
+  const senhaForteOk = Object.values(regrasSenha).every(Boolean)
+
+  const extrasIa = (pacote?.licoes || []).filter((l) => l.origem === 'ia')
+  const aulas = obterLicoes(curso.id, extrasIa)
+  const aulaAtual = aulas[aulaIndex] || aulas[0] || { titulo: 'Lição', tipo: 'Teoria', texto: '', xp: 10 }
+
+  useEffect(() => {
+    const logado = getLogado()
+    setUser(logado)
+    if (!logado) setMascotState('curious')
+  }, [])
+
+  useEffect(() => {
+    let ativo = true
+    const proximoPacote = obterPacoteLocal(curso.id)
+    setPacote(proximoPacote)
+    setAulaIndex(0)
+    setStatusIa('')
+    setAvaliacaoIa(null)
+    const estadoCarregado = carregarEstadoJogo(curso.id)
+    setEstadoJogo((prev) => ({
+      ...estadoCarregado,
+      somAtivo: prev?.somAtivo !== undefined ? prev.somAtivo : true
+    }))
+    setFilaErros(carregarFilaErros(curso.id))
+    setLicaoEmJogo(null)
+    setModoRevisao(false)
+
+    if (user) {
+      carregarProgressoOnline(curso.id).then((remoto) => {
+        if (!ativo || !remoto) return
+        setEstadoJogo(remoto)
+        setFilaErros(carregarFilaErros(curso.id))
+        if (Array.isArray(remoto.concluidasIds) && remoto.concluidasIds.length > 0) {
+          setConcluidas((prev) => {
+            const uniao = [...new Set([...prev, ...remoto.concluidasIds])]
+            localStorage.setItem('duocode_aulas', JSON.stringify(uniao))
+            return uniao
+          })
+        }
+        if (Number(remoto.xpTotal || 0) > xp) {
+          setXp(Number(remoto.xpTotal))
+          localStorage.setItem('duocode_xp', String(remoto.xpTotal))
+        }
+      })
+    }
+
+    return () => {
+      ativo = false
+    }
+  }, [curso.id, user])
+
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
+    }
+  }, [])
+
+  function triggerMascot(nextState, revertAfterMs = 3500) {
+    setMascotState(nextState)
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
+    if (revertAfterMs > 0) {
+      typingTimerRef.current = setTimeout(() => {
+        setMascotState(pagina === 'editor' ? 'coding' : 'idle')
+      }, revertAfterMs)
+    }
+  }
+
+  function atualizarEstadoJogo(updater) {
+    setEstadoJogo((prev) => {
+      const proximo = typeof updater === 'function' ? updater(prev) : updater
+      guardarEstadoJogo(curso.id, proximo)
+      return proximo
+    })
+  }
+
+  function handlePerderVida() {
+    triggerMascot('angryThinking', 3000)
+    atualizarEstadoJogo((prev) =>
+      prev.modoTreinoSemVidas
+        ? prev
+        : { ...prev, coracoes: Math.max(0, (prev.coracoes ?? 5) - 1) }
+    )
+  }
+
+  function handleConcluirSessao({ licaoId, xpGanho, perfeita }) {
+    const ganho = Number(xpGanho || 0)
+    const totalXp = xp + ganho
+    setXp(totalXp)
+    localStorage.setItem('duocode_xp', String(totalXp))
+    localDatabase.set('progress', 'xp', totalXp)
+
+    atualizarEstadoJogo((prev) => {
+      const concluidasSet = new Set(prev.concluidasIds || [])
+      concluidasSet.add(licaoId)
+      const perfeitasSet = new Set(prev.perfeitasIds || [])
+      if (perfeita) perfeitasSet.add(licaoId)
+      return {
+        ...prev,
+        xpTotal: (prev.xpTotal || 0) + ganho,
+        concluidasIds: [...concluidasSet],
+        perfeitasIds: [...perfeitasSet]
+      }
+    })
+
+    if (!concluidas.includes(licaoId)) {
+      const next = [...concluidas, licaoId]
+      setConcluidas(next)
+      localStorage.setItem('duocode_aulas', JSON.stringify(next))
+      localDatabase.set('progress', 'lessons', next)
+    }
+
+    setLicaoEmJogo(null)
+    setModoRevisao(false)
+    triggerMascot('excited', 3500)
+  }
+
+  function handleAvatarChange(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    if (file.size > 1_500_000) {
+      setErro('Escolhe uma imagem até 1.5 MB para a foto de perfil.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      setAvatarUrl(String(reader.result || ''))
+      setErro('')
+    }
+    reader.readAsDataURL(file)
+  }
+
+  async function entrar(e) {
+    e.preventDefault()
+    setErro('')
+    const nomeLimpo = nome.trim()
+    if (!nomeLimpo || !senha.trim()) {
+      setErro('Preenche o teu nome e a palavra-passe.')
+      triggerMascot('annoyed', 2500)
+      return
+    }
+
+    if (modoAuth === 'register' && !senhaForteOk) {
+      setErro('A senha precisa de 8+ caracteres, maiúscula, minúscula, número e símbolo.')
+      triggerMascot('annoyed', 2500)
+      return
+    }
+
+    const apiBase = getApiBaseUrl()
+    if (apiBase) {
+      setAAutenticar(true)
+      try {
+        const endpoint = modoAuth === 'login' ? '/api/auth/login' : '/api/auth/register'
+        const res = await fetch(`${apiBase}${endpoint}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nome: nomeLimpo,
+            senha,
+            ...(modoAuth === 'register' ? { avatarUrl } : {})
+          })
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          setErro(data?.error || 'Não foi possível autenticar.')
+          triggerMascot('disappointed', 3000)
+          setAAutenticar(false)
+          return
+        }
+        guardarTokenAuth(data.token || '')
+        const conta = {
+          nome: data?.user?.nome || nomeLimpo,
+          avatarUrl: data?.user?.avatarUrl || avatarUrl || '',
+          criadoEm: new Date().toISOString()
+        }
+        setLogado(conta)
+        setUser(conta)
+        triggerMascot('enthusiastic', 3000)
+        setAAutenticar(false)
+        return
+      } catch {
+        // Fallback para modo local se o servidor não estiver acessível
+      }
+      setAAutenticar(false)
+    }
+
+    const existente = buscarUsuario(nomeLimpo)
+    if (modoAuth === 'login') {
+      if (!existente) {
+        setErro('Conta não encontrada. Muda para "Criar conta" para registares.')
+        triggerMascot('disappointed', 3000)
+        return
+      }
+      if (existente.senha !== senha) {
+        setErro('Essa palavra-passe não corresponde a esta conta.')
+        triggerMascot('disappointed', 3000)
+        return
+      }
+      setLogado(existente)
+      setUser(existente)
+      triggerMascot('enthusiastic', 3000)
+      return
+    }
+
+    if (existente) {
+      setErro('Esse nome já está em uso. Muda para "Iniciar sessão".')
+      triggerMascot('annoyed', 3000)
+      return
+    }
+
+    const novo = { nome: nomeLimpo, senha, avatarUrl, criadoEm: new Date().toISOString() }
+    salvarUsuario(novo)
+    setLogado(novo)
+    setUser(novo)
+    triggerMascot('excited', 3000)
+  }
+
+  function sair() {
+    logout()
+    guardarTokenAuth('')
+    setUser(null)
+    setPagina('inicio')
+    setNome('')
+    setSenha('')
+    setAvatarUrl('')
+    setErro('')
+    setMascotState('missing')
+  }
+
+  function guardarCodigo(valor) {
+    const novo = { ...codigo, [curso.id]: valor }
+    setCodigo(novo)
+    localStorage.setItem('duocode_codigo', JSON.stringify(novo))
+    guardarCodigoLocal(curso.id, valor)
+    triggerMascot('coding', 2500)
+  }
+
+  function exportarDados() {
+    const dados = {
+      ...localDatabase.getAll(),
+      versao: '1.8',
+      exportadoEm: new Date().toISOString(),
+      utilizadores: readJson('duocode_db', []),
+      sessao: readJson('duocode_user_logado', null),
+      aulas: readJson('duocode_aulas', []),
+      xp: localStorage.getItem('duocode_xp') || '0',
+      streak: localStorage.getItem('duocode_streak') || '1',
+      codigo: readJson('duocode_codigo', {})
+    }
+    const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'duocode-dados-locais.txt'
+    a.click()
+    URL.revokeObjectURL(url)
+    triggerMascot('determined', 2500)
+  }
+
+  function executarCodigo() {
+    setExecutado(true)
+    triggerMascot('thinking', 1200)
+
+    if (curso.id === 'js') {
+      const resultado = testarJavaScript(codigo[curso.id] || 'console.log("Olá, DuoCode!")')
+      setSaida(resultado)
+      const pareceErro = /erro|error|referenceerror|syntaxerror|typeerror/i.test(String(resultado))
+      if (pareceErro) {
+        errorStreakRef.current += 1
+        triggerMascot(errorStreakRef.current >= 3 ? 'bugPanic' : 'angryThinking', 4000)
+      } else {
+        errorStreakRef.current = 0
+        triggerMascot('excited', 3000)
+      }
+    } else {
+      setSaida(
+        'Código guardado localmente. Para executar ' +
+          curso.nome +
+          ' usa "Avaliar com IA" ou o interpretador do ambiente.'
+      )
+      triggerMascot('determined', 3000)
+    }
+  }
+
+  async function gerarMaisAulasIa() {
+    setCarregandoIa(true)
+    setStatusIa('A gerar novas aulas e exercícios com IA...')
+    triggerMascot('thinking', 0)
+
+    const novoPacote = await gerarPacoteCursoIa({
+      cursoId: curso.id,
+      nivel: curso.nivel,
+      quantidade: 4,
+      provider: 'gemini',
+      forcarAtualizacao: true
+    })
+
+    const anterioresIa = (pacote?.licoes || []).filter((l) => l.origem === 'ia')
+    const recebidasIa = (novoPacote?.licoes || []).map((l, idx) => ({
+      ...l,
+      id: l.id || `${curso.id}-ia-${Date.now()}-${idx}`,
+      origem: 'ia'
+    }))
+
+    const mapa = new Map()
+    for (const item of [...anterioresIa, ...recebidasIa]) {
+      mapa.set(item.id, item)
+    }
+    const combinadasIa = [...mapa.values()]
+
+    const pacoteAtualizado = {
+      ...novoPacote,
+      licoes: combinadasIa
+    }
+
+    setPacote(pacoteAtualizado)
+    setCarregandoIa(false)
+
+    if (novoPacote.aviso) {
+      setStatusIa(novoPacote.aviso)
+      triggerMascot('disappointed', 3500)
+    } else {
+      setStatusIa(`+${recebidasIa.length} aulas adicionadas ao trilho (total IA: ${combinadasIa.length}).`)
+      triggerMascot('excited', 3500)
+    }
+  }
+
+  async function pedirAvaliacaoIa() {
+    setAvaliandoIa(true)
+    setAvaliacaoIa(null)
+    triggerMascot('thinking', 0)
+
+    const codigoAtual =
+      codigo[curso.id] ??
+      cursos.find((c) => c.id === curso.id)?.template ??
+      ''
+
+    const resultado = await avaliarExercicioIa({
+      cursoId: curso.id,
+      codigo: codigoAtual,
+      enunciado: aulaAtual.desafio || aulaAtual.titulo,
+      provider: 'gemini'
+    })
+
+    setAvaliacaoIa(resultado)
+    setAvaliandoIa(false)
+    triggerMascot(resultado.mascoteState || (resultado.aprovado ? 'excited' : 'angryThinking'), 4000)
+  }
+
+  const totalLicoesEstimadas = Math.max(24, cursos.length * 12)
+  const percent = Math.min(100, Math.round((concluidas.length / totalLicoesEstimadas) * 100))
+
+  if (!user) {
+    return (
+      <main className="login-screen">
+        <div className="login-glow glow-a" />
+        <div className="login-glow glow-b" />
+        <section className="login-brand">
+          <div className="brand-pill">
+            <img src="/logo-duocode.png" alt="DuoCode" />
+          </div>
+          <Mascote state={mascotState} />
+          <div className="brand-copy">
+            <span className="eyebrow">A TUA JORNADA COMEÇA AQUI</span>
+            <h1>
+              Aprende a programar.
+              <br />
+              <em>Cria o teu futuro.</em>
+            </h1>
+            <p>Pequenas lições. Grandes ideias. Um passo de cada vez.</p>
+            <div className="feature-pills">
+              <span>✦ Modo 100% jogo</span>
+              <span>⚡ Ganha XP &amp; corações</span>
+              <span>🦉 Nunca estás sozinho</span>
+            </div>
+          </div>
+        </section>
+        <section className="login-card">
+          <div className="mobile-logo">
+            <Mascote small state={mascotState} />
+            <span>
+              Duo<span>Code</span>
+            </span>
+          </div>
+          <div className="card-kicker">BEM-VINDO AO DUOCODE</div>
+          <h2>{modoAuth === 'login' ? 'Iniciar sessão 👋' : 'Criar conta 🚀'}</h2>
+          <p className="muted">
+            {modoAuth === 'login'
+              ? 'Entra na tua conta para retomar o teu trilho.'
+              : 'Cria a tua conta com senha forte e foto de perfil.'}
+          </p>
+
+          <div className="auth-tabs" style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+            <button
+              type="button"
+              className={modoAuth === 'login' ? 'primary-btn' : 'secondary-btn'}
+              onClick={() => {
+                setModoAuth('login')
+                setErro('')
+                triggerMascot('idle', 2000)
+              }}
+            >
+              Iniciar sessão
+            </button>
+            <button
+              type="button"
+              className={modoAuth === 'register' ? 'primary-btn' : 'secondary-btn'}
+              onClick={() => {
+                setModoAuth('register')
+                setErro('')
+                triggerMascot('curious', 2000)
+              }}
+            >
+              Criar conta
+            </button>
+          </div>
+
+          <form onSubmit={entrar}>
+            <label htmlFor="nome">O teu nome</label>
+            <div className="input-wrap">
+              <span>👤</span>
+              <input
+                id="nome"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                placeholder="Como te chamamos?"
+                autoComplete="username"
+              />
+            </div>
+
+            <label htmlFor="senha">Palavra-passe</label>
+            <div className="input-wrap">
+              <span>🔒</span>
+              <input
+                id="senha"
+                type="password"
+                value={senha}
+                onChange={(e) => setSenha(e.target.value)}
+                placeholder={modoAuth === 'login' ? 'A tua palavra-passe' : 'Ex: DuoCode@2026'}
+                autoComplete={modoAuth === 'login' ? 'current-password' : 'new-password'}
+              />
+            </div>
+
+            {modoAuth === 'register' && (
+              <>
+                <div
+                  style={{
+                    fontSize: 12,
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: 4,
+                    marginTop: 8,
+                    marginBottom: 12
+                  }}
+                >
+                  <span style={{ color: regrasSenha.tamanho ? '#10b981' : '#64748b' }}>
+                    {regrasSenha.tamanho ? '✓' : '○'} 8+ caracteres
+                  </span>
+                  <span style={{ color: regrasSenha.maiuscula ? '#10b981' : '#64748b' }}>
+                    {regrasSenha.maiuscula ? '✓' : '○'} 1 maiúscula
+                  </span>
+                  <span style={{ color: regrasSenha.minuscula ? '#10b981' : '#64748b' }}>
+                    {regrasSenha.minuscula ? '✓' : '○'} 1 minúscula
+                  </span>
+                  <span style={{ color: regrasSenha.numero ? '#10b981' : '#64748b' }}>
+                    {regrasSenha.numero ? '✓' : '○'} 1 número
+                  </span>
+                  <span style={{ color: regrasSenha.simbolo ? '#10b981' : '#64748b' }}>
+                    {regrasSenha.simbolo ? '✓' : '○'} 1 símbolo (!@#$)
+                  </span>
+                </div>
+
+                <label htmlFor="avatar">Foto de perfil</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, marginBottom: 10 }}>
+                  {avatarUrl ? (
+                    <img
+                      src={avatarUrl}
+                      alt="Prévia do perfil"
+                      style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div className="user-avatar" style={{ width: 48, height: 48 }}>
+                      {(nome || 'D').slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <input id="avatar" type="file" accept="image/*" onChange={handleAvatarChange} />
+                </div>
+              </>
+            )}
+
+            {erro && <div className="error-msg">{erro}</div>}
+            <button className="primary-btn" type="submit" disabled={aAutenticar}>
+              {aAutenticar ? 'A ligar...' : modoAuth === 'login' ? 'Entrar' : 'Criar conta'} <span>→</span>
+            </button>
+          </form>
+          <div className="local-note">
+            <span className="status-dot" /> Sincronização Supabase + fallback local
+          </div>
+          <div className="login-bottom">
+            Feito para mentes curiosas <span>♥</span>
+          </div>
+        </section>
+        <footer className="login-footer">© 2026 DuoCode · Jogo interativo de programação</footer>
+      </main>
+    )
+  }
+
+  return (
+    <div className="app-shell">
+      <aside className={`sidebar ${menu ? 'sidebar-open' : ''}`}>
+        <div className="side-brand">
+          <img src="/logo-duocode.png" alt="DuoCode" />
+          <button className="close-menu" onClick={() => setMenu(false)}>
+            ✕
+          </button>
+        </div>
+        <div className="side-label">MENU PRINCIPAL</div>
+        <nav>
+          <button
+            className={pagina === 'inicio' ? 'nav-item active' : 'nav-item'}
+            onClick={() => {
+              setPagina('inicio')
+              setMenu(false)
+              triggerMascot('idle', 0)
+            }}
+          >
+            <span>⌂</span> Início
+          </button>
+          <button
+            className={pagina === 'cursos' ? 'nav-item active' : 'nav-item'}
+            onClick={() => {
+              setPagina('cursos')
+              setMenu(false)
+              triggerMascot('curious', 2500)
+            }}
+          >
+            <span>▤</span> Os meus cursos
+          </button>
+          <button
+            className={pagina === 'aula' ? 'nav-item active' : 'nav-item'}
+            onClick={() => {
+              setPagina('aula')
+              setMenu(false)
+              triggerMascot('determined', 2500)
+            }}
+          >
+            <span>⚡</span> Trilho de jogo
+          </button>
+          <button
+            className={pagina === 'comunidades' ? 'nav-item active' : 'nav-item'}
+            onClick={() => {
+              setPagina('comunidades')
+              setMenu(false)
+              triggerMascot('excited', 2500)
+            }}
+          >
+            <span>💬</span> Comunidades
+          </button>
+          <button
+            className={pagina === 'conquistas' ? 'nav-item active' : 'nav-item'}
+            onClick={() => {
+              setPagina('conquistas')
+              setMenu(false)
+              triggerMascot('excited', 3000)
+            }}
+          >
+            <span>🏆</span> Conquistas
+          </button>
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="sidebar-owl">
+            <Mascote small state={mascotState} />
+            <strong>Continua assim!</strong>
+            <p>Cada fase aproxima-te do próximo nível.</p>
+          </div>
+          <button className="nav-item logout-btn" onClick={sair}>
+            <span>↪</span> Terminar sessão
+          </button>
+          <div className="offline-tag">
+            <span className="status-dot" /> Progresso sincronizado
+          </div>
+        </div>
+      </aside>
+      {menu && <div className="scrim" onClick={() => setMenu(false)} />}
+
+      <main className="main-area">
+        <header className="topbar">
+          <button className="hamburger" onClick={() => setMenu(true)}>
+            ☰
+          </button>
+          <div className="breadcrumb">
+            DuoCode <span>/</span>{' '}
+            <b>
+              {pagina === 'inicio'
+                ? 'Início'
+                : pagina === 'cursos'
+                  ? 'Cursos'
+                  : pagina === 'aula'
+                    ? 'Trilho de jogo'
+                    : pagina === 'comunidades'
+                      ? 'Comunidades'
+                      : pagina === 'editor'
+                        ? 'Editor'
+                        : 'Conquistas'}
+            </b>
+          </div>
+          <div className="top-actions">
+            <div className="stat-chip fire">
+              🔥 <b>{streak}</b>
+              <small>dias</small>
+            </div>
+            <div className="stat-chip xp-chip">
+              ✦ <b>{xp}</b>
+              <small>XP</small>
+            </div>
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.nome}
+                className="user-avatar"
+                style={{ objectFit: 'cover' }}
+              />
+            ) : (
+              <div className="user-avatar">{user.nome.slice(0, 1).toUpperCase()}</div>
+            )}
+            <div className="user-name">
+              {user.nome}
+              <small>Jogador</small>
+            </div>
+          </div>
+        </header>
+
+        {pagina === 'inicio' && (
+          <div className="page-content">
+            <div className="welcome-line">
+              <div>
+                <div className="card-kicker">MISSÃO DIÁRIA</div>
+                <h1>
+                  Olá, {user.nome}! <span className="wave">👋</span>
+                </h1>
+                <p className="muted">Pronto para avançar no trilho?</p>
+              </div>
+              <div className="level-badge">
+                <span>✦</span>
+                <div>
+                  <small>NÍVEL</small>
+                  <b>Explorador de código</b>
+                </div>
+              </div>
+            </div>
+            <section className="hero-banner">
+              <div className="hero-orb orb1" />
+              <div className="hero-orb orb2" />
+              <div className="hero-text">
+                <div className="hero-label">
+                  <span /> MODO JOGO ATIVO
+                </div>
+                <h2>
+                  Aprende a programar
+                  <br />
+                  como um jogo.
+                </h2>
+                <p>Desbloqueia fases uma a uma, ganha XP e treina com IA.</p>
+                <button className="hero-btn" onClick={() => setPagina('aula')}>
+                  Jogar agora <span>→</span>
+                </button>
+                <div className="hero-progress">
+                  <div>
+                    <span>Progresso geral</span>
+                    <b>{percent}%</b>
+                  </div>
+                  <div className="progress-track">
+                    <i style={{ width: `${percent}%` }} />
+                  </div>
+                </div>
+              </div>
+              <div className="hero-mascot">
+                <Mascote state={mascotState} />
+                <div className="speech-bubble">Bora jogar! 🚀</div>
+                <span className="floating-code code-one">&lt;/&gt;</span>
+                <span className="floating-code code-two">{'{ }'}</span>
+              </div>
+            </section>
+            <div className="section-heading">
+              <div>
+                <h2>Cursos disponíveis</h2>
+                <p>{cursos.length} trilhos: Portugol Studio, Cibersegurança, Web, Dados e Sistemas.</p>
+              </div>
+              <button className="text-link" onClick={() => setPagina('cursos')}>
+                Ver todos <span>→</span>
+              </button>
+            </div>
+            <div className="course-grid">
+              {cursos.map((c) => {
+                const feitasCurso = concluidas.filter((id) => id.startsWith(`${c.id}-`)).length
+                const progressoCurso = Math.min(100, Math.round((feitasCurso / Math.max(1, c.aulas)) * 100))
+                return (
+                  <article className={`course-card ${c.cor}`} key={c.id}>
+                    <div className="course-card-top">
+                      <div className="course-icon">{c.icon}</div>
+                      <span className="course-tag">{c.nivel}</span>
+                    </div>
+                    <h3>{c.nome}</h3>
+                    <p>{c.sub}</p>
+                    <div className="course-meta">
+                      <span>▤ {c.aulas}+ fases</span>
+                      <span>✦ {c.xp} XP</span>
+                    </div>
+                    <div className="course-progress">
+                      <div>
+                        <span>Progresso</span>
+                        <b>{progressoCurso}%</b>
+                      </div>
+                      <div className="progress-track">
+                        <i style={{ width: `${progressoCurso}%` }} />
+                      </div>
+                    </div>
+                    <button
+                      className="course-btn"
+                      onClick={() => {
+                        setCurso(c)
+                        setAulaIndex(0)
+                        setPagina('aula')
+                        triggerMascot('curious', 2500)
+                      }}
+                    >
+                      {progressoCurso ? 'Continuar trilho' : 'Começar trilho'} <span>→</span>
+                    </button>
+                    <button
+                      className="editor-shortcut"
+                      onClick={() => {
+                        setCurso(c)
+                        setPagina('editor')
+                        setSaida('')
+                        setExecutado(false)
+                        triggerMascot('coding', 0)
+                      }}
+                    >
+                      ⌨ Editor livre
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {pagina === 'cursos' && (
+          <div className="page-content">
+            <div className="page-title">
+              <div className="card-kicker">CATÁLOGO COMPLETO</div>
+              <h1>Os teus cursos ({cursos.length}) 📚</h1>
+              <p className="muted">Escolhe o trilho que queres jogar.</p>
+            </div>
+            <div className="course-grid course-grid-large">
+              {cursos.map((c) => {
+                const feitasCurso = concluidas.filter((id) => id.startsWith(`${c.id}-`)).length
+                const progressoCurso = Math.min(100, Math.round((feitasCurso / Math.max(1, c.aulas)) * 100))
+                return (
+                  <article className={`course-card ${c.cor}`} key={c.id}>
+                    <div className="course-card-top">
+                      <div className="course-icon">{c.icon}</div>
+                      <span className="course-tag">{c.nivel}</span>
+                    </div>
+                    <h3>{c.nome}</h3>
+                    <p>{c.sub}</p>
+                    <div className="course-meta">
+                      <span>▤ {c.aulas}+ fases</span>
+                      <span>✦ {c.xp} XP</span>
+                    </div>
+                    <div className="course-progress">
+                      <div>
+                        <span>Progresso</span>
+                        <b>{progressoCurso}%</b>
+                      </div>
+                      <div className="progress-track">
+                        <i style={{ width: `${progressoCurso}%` }} />
+                      </div>
+                    </div>
+                    <button
+                      className="course-btn"
+                      onClick={() => {
+                        setCurso(c)
+                        setAulaIndex(0)
+                        setPagina('aula')
+                      }}
+                    >
+                      Abrir trilho <span>→</span>
+                    </button>
+                    <button
+                      className="editor-shortcut"
+                      onClick={() => {
+                        setCurso(c)
+                        setPagina('editor')
+                        setSaida('')
+                        setExecutado(false)
+                        triggerMascot('coding', 0)
+                      }}
+                    >
+                      ⌨ Editor livre
+                    </button>
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {pagina === 'aula' && (
+          <div className="page-content lesson-page">
+            <div className="editor-actions" style={{ justifyContent: 'space-between', padding: 0 }}>
+              <button className="back-link" onClick={() => setPagina('inicio')}>
+                ← Voltar ao painel
+              </button>
+              <span className="muted">
+                {curso.icon} {curso.nome} · {aulas.length} fases
+              </span>
+            </div>
+
+            {licaoEmJogo ? (
+              <SessaoJogo
+                cursoId={curso.id}
+                cursoNome={curso.nome}
+                licao={licaoEmJogo}
+                estadoJogo={estadoJogo}
+                errosAnteriores={modoRevisao ? filaErros : filaErros.slice(0, 1)}
+                onPerderVida={handlePerderVida}
+                onRegistarErro={(q) => setFilaErros(registarErroQuestao(curso.id, q))}
+                onRemoverErro={(id) => setFilaErros(removerErroQuestao(curso.id, id))}
+                onConcluirSessao={handleConcluirSessao}
+                onSair={() => {
+                  setLicaoEmJogo(null)
+                  setModoRevisao(false)
+                }}
+              />
+            ) : (
+              <TrilhoCurso
+                cursoNome={curso.nome}
+                licoes={aulas}
+                estadoJogo={estadoJogo}
+                errosCount={filaErros.length}
+                gerandoIa={carregandoIa}
+                avisoIa={statusIa}
+                onIniciarLicao={(licao, idx) => {
+                  setAulaIndex(idx)
+                  setModoRevisao(false)
+                  setLicaoEmJogo(licao)
+                  triggerMascot('determined', 2500)
+                }}
+                onRevisarErros={() => {
+                  setModoRevisao(true)
+                  setLicaoEmJogo(
+                    aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão de erros', xp: 20 }
+                  )
+                }}
+                onGerarIa={gerarMaisAulasIa}
+                onToggleTreino={() =>
+                  atualizarEstadoJogo((prev) => ({
+                    ...prev,
+                    modoTreinoSemVidas: !prev.modoTreinoSemVidas
+                  }))
+                }
+                onToggleSom={() =>
+                  atualizarEstadoJogo((prev) => ({
+                    ...prev,
+                    somAtivo: prev.somAtivo === false ? true : false
+                  }))
+                }
+                onAbrirEditor={() => {
+                  setPagina('editor')
+                  setSaida('')
+                  setExecutado(false)
+                  triggerMascot('coding', 0)
+                }}
+              />
+            )}
+          </div>
+        )}
+
+        {pagina === 'comunidades' && <Comunidades user={user} />}
+
+        {pagina === 'editor' && (
+          <div className="page-content editor-page">
+            <button className="back-link" onClick={() => setPagina('cursos')}>
+              ← Voltar aos cursos
+            </button>
+            <div className="page-title">
+              <div className="card-kicker">LABORATÓRIO DE CÓDIGO</div>
+              <h1>
+                {curso.icon} Editor livre — {curso.nome}
+              </h1>
+              <p className="muted">Escreve, experimenta e guarda o teu código neste dispositivo.</p>
+            </div>
+            <section className="editor-panel">
+              <div className="editor-toolbar">
+                <span>main.{curso.id === 'python' ? 'py' : curso.id === 'html' ? 'html' : 'js'}</span>
+                <span>● Guardado localmente</span>
+              </div>
+              <textarea
+                className="code-editor"
+                spellCheck="false"
+                value={
+                  codigo[curso.id] ??
+                  cursos.find((c) => c.id === curso.id)?.template ??
+                  '// Começa a escrever o teu código aqui'
+                }
+                onChange={(e) => guardarCodigo(e.target.value)}
+                aria-label={'Editor de código ' + curso.nome}
+              />
+              <div className="editor-actions">
+                <button className="primary-btn" onClick={executarCodigo}>
+                  ▶ Executar / testar
+                </button>
+                <button className="secondary-btn" onClick={pedirAvaliacaoIa} disabled={avaliandoIa}>
+                  {avaliandoIa ? '⏳ A avaliar...' : '✨ Avaliar com IA'}
+                </button>
+                <button className="secondary-btn" onClick={exportarDados}>
+                  Exportar base local .txt
+                </button>
+                <label className="secondary-btn import-backup">
+                  Importar cópia .txt
+                  <input
+                    type="file"
+                    accept=".txt,.json,application/json,text/plain"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (!f) return
+                      f.text()
+                        .then((t) => {
+                          localDatabase.importText(t)
+                          setCodigo(localDatabase.get('codeFiles') || {})
+                          setSaida('Cópia importada. Recarrega a página para atualizar tudo.')
+                          setExecutado(true)
+                          triggerMascot('excited', 3000)
+                        })
+                        .catch((err) => {
+                          setSaida('Erro ao ler ficheiro: ' + err.message)
+                          setExecutado(true)
+                        })
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+              </div>
+              {executado && (
+                <div className="editor-output">
+                  <b>Saída / estado</b>
+                  <pre>{saida}</pre>
+                </div>
+              )}
+              {avaliacaoIa && (
+                <div className="editor-output">
+                  <b>
+                    Avaliação IA {avaliacaoIa.ok ? `· ${avaliacaoIa.pontuacao}/100` : '· Modo offline'}
+                  </b>
+                  <pre>
+                    {avaliacaoIa.feedback}
+                    {avaliacaoIa.proximaDica ? `\n\nDica: ${avaliacaoIa.proximaDica}` : ''}
+                  </pre>
+                </div>
+              )}
+            </section>
+          </div>
+        )}
+
+        {pagina === 'conquistas' && (
+          <div className="page-content">
+            <div className="page-title">
+              <div className="card-kicker">SALA DE TROFÉUS</div>
+              <h1>As tuas conquistas 🏆</h1>
+              <p className="muted">Continua a concluir fases para desbloquear medalhas.</p>
+            </div>
+            <div className="course-grid">
+              <article className="course-card emerald">
+                <h3>Primeiro Passo</h3>
+                <p>Conclui a tua primeira fase no DuoCode.</p>
+                <b>{concluidas.length >= 1 ? '✓ Desbloqueada' : 'Em progresso'}</b>
+              </article>
+              <article className="course-card sky">
+                <h3>Colecionador de XP</h3>
+                <p>Acumula pelo menos 100 XP nos cursos.</p>
+                <b>{xp >= 100 ? '✓ Desbloqueada' : `${xp} / 100 XP`}</b>
+              </article>
+              <article className="course-card amber">
+                <h3>Sem Medo de Erros</h3>
+                <p>Conclui uma sessão perfeita no trilho de jogo.</p>
+                <b>{(estadoJogo?.perfeitasIds?.length || 0) >= 1 ? '✓ Desbloqueada' : 'Por desbloquear'}</b>
+              </article>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}
+
+export default App

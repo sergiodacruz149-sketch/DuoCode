@@ -1,0 +1,3 @@
+import { localDatabase } from '../database/localDatabase.js';
+export function exportarBackup() { const content = localDatabase.exportText(); const blob = new Blob([content], {type:'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`duocode-backup-${new Date().toISOString().slice(0,10)}.txt`; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); }
+export function importarBackupFile(file) { return new Promise((resolve,reject)=>{ const reader=new FileReader(); reader.onload=()=>{try{localDatabase.importText(String(reader.result));resolve(true)}catch(e){reject(e)}}; reader.onerror=()=>reject(new Error('Não foi possível ler o ficheiro.')); reader.readAsText(file); }); }

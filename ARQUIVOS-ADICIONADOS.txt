@@ -1,0 +1,16 @@
+ARQUIVOS NOVOS NESTA VERSÃO
+===========================
+
+src/database/localDatabase.js — base local em JSON (localStorage), migração e importação/exportação.
+src/dados/cursos.js — catálogo de cursos e templates iniciais.
+src/dados/licoes.js — tópicos de lições por curso.
+src/dados/exercicios.js — exercícios introdutórios por linguagem.
+src/dados/estrutura-base.json — descrição do esquema de dados local.
+src/logica/editor.js — carregar/guardar código e testar JavaScript.
+src/servicos/backup.js — utilitários de backup e importação.
+src/componentes/Mascote.jsx — mascote animada reutilizável.
+src/componentes/EstadoLocal.jsx — estado da base local.
+src/estilos/animacoes.css — movimentos da mascote.
+public/exemplos/ — exemplos iniciais de HTML, CSS, JS, Python, Lógica, PHP, C#, C++ e React.
+
+Sem MySQL, sem API e sem servidor de base de dados. Os dados permanecem no armazenamento do navegador deste dispositivo.

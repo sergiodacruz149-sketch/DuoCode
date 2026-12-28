@@ -1,0 +1,13 @@
+/* Movimentos explícitos da mascote: corpo, olhos decorativos e símbolos. */
+.mascote,.mascote-wrap{transform-origin:50% 78%;animation:owl-hop 3.4s ease-in-out infinite;will-change:transform}
+.mascote img,.duocode-mascot{animation:owl-breathe 3.4s ease-in-out infinite,owl-blink 7s infinite;transform-origin:50% 70%}
+.mascote-spark{animation:owl-spark 1.8s ease-in-out infinite}
+.mascote-orbit{position:absolute;left:9%;top:22%;animation:owl-orbit 4s linear infinite}
+.mascote-code-pop{position:absolute;right:5%;bottom:18%;font:bold 14px monospace;color:#48e8ca;animation:owl-code 2.5s ease-in-out infinite;text-shadow:0 2px 12px #0bd9c0}
+@keyframes owl-hop{0%,100%{transform:translateY(0) rotate(-1deg)}25%{transform:translateY(-5px) rotate(1.5deg)}50%{transform:translateY(-13px) rotate(0)}75%{transform:translateY(-4px) rotate(-1.5deg)}}
+@keyframes owl-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@keyframes owl-blink{0%,46%,50%,100%{filter:brightness(1)}48%{filter:brightness(.88)}}
+@keyframes owl-spark{0%,100%{transform:scale(.7) rotate(0);opacity:.5}50%{transform:scale(1.25) rotate(22deg);opacity:1}}
+@keyframes owl-orbit{0%{transform:rotate(0) scale(.85)}50%{transform:rotate(180deg) scale(1.15)}100%{transform:rotate(360deg) scale(.85)}}
+@keyframes owl-code{0%,100%{transform:translateY(0) rotate(-5deg);opacity:.45}50%{transform:translateY(-9px) rotate(5deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.mascote,.mascote-wrap,.mascote img,.duocode-mascot,.mascote-spark,.mascote-orbit,.mascote-code-pop{animation:none!important}}

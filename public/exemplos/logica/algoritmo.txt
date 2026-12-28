@@ -1,0 +1,5 @@
+ALGORITMO Saudacao
+  ESCREVER "Qual é o teu nome?"
+  LER nome
+  ESCREVER "Olá, ", nome
+FIM_ALGORITMO

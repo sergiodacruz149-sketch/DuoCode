@@ -1,0 +1,6 @@
+import { localDatabase } from '../database/localDatabase.js';
+import { courseById } from '../dados/cursos.js';
+export function obterCodigo(cursoId) { const files = localDatabase.get('codeFiles') || {}; return files[cursoId] ?? courseById(cursoId).template; }
+export function guardarCodigo(cursoId, source) { localDatabase.set('codeFiles', cursoId, source); localStorage.setItem('duocode_codigo', JSON.stringify(localDatabase.get('codeFiles') || {})); localDatabase.addActivity('code_saved', { courseId: cursoId, characters: source.length }); }
+export function descarregarTexto(filename, text) { const blob = new Blob([text], {type:'text/plain;charset=utf-8'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(url), 1000); }
+export function testarJavaScript(source) { const logs=[]; const safeConsole={log:(...args)=>logs.push(args.map(v=>typeof v==='object'?JSON.stringify(v):String(v)).join(' ')),warn:(...args)=>logs.push('Aviso: '+args.join(' ')),error:(...args)=>logs.push('Erro: '+args.join(' '))}; try { const run = new Function('console', '"use strict";\n'+source); run(safeConsole); return logs.join('\n') || 'Código executado sem mensagens.'; } catch (error) { return `Erro: ${error.message}`; } }
