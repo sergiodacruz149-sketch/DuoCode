@@ -569,6 +569,7 @@ function App() {
                 placeholder={modoAuth === 'login' ? t(idiomaApp, 'lblSenha') : 'DuoCode@2026'}
                 autoComplete={modoAuth === 'login' ? 'current-password' : 'new-password'}
               />
+                <button type="button" onClick={() => setMostrarSenha((v) => !v)} style={{ marginTop: 6, fontSize: 12, background: "transparent", border: "none", color: "#0f766e", cursor: "pointer", padding: 0 }}>{mostrarSenha ? "Ocultar senha" : "Mostrar senha"}</button>
             </div>
 
             {modoAuth === 'register' && (
@@ -1196,6 +1197,7 @@ function App() {
 }
 
 export default App
+
 
 
 
