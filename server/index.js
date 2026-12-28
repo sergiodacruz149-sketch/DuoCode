@@ -110,6 +110,7 @@ async function chamarGemini({ systemInstruction, contents, temperature = 0.55, j
 
   const candidatos = [
     configurado,
+    'gemini-3.5-flash-lite',
     'gemini-2.5-flash',
     'gemini-2.0-flash'
   ].filter((m, idx, arr) => m && arr.indexOf(m) === idx)
