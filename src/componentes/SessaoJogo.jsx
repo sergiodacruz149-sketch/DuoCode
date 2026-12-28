@@ -116,12 +116,11 @@ export default function SessaoJogo({
   return (
     <div className="duocode-sessao">
       <header className="sessao-topo">
-        <button type="button" className="btn-fechar" onClick={onSair}>✕</button>
+        <button type="button" className="btn-fechar" onClick={onSair}>&#10005;</button>
         <div className="barra-progresso">
           <div className="barra-fill" style={{ width: `${progressoPct}%` }} />
         </div>
-        <div className="sessao-vidas">
-          ❤️ {estadoJogo?.modoTreinoSemVidas ? '∞' : estadoJogo?.coracoes ?? 5}
+        <div className="sessao-vidas">❤️ {estadoJogo?.modoTreinoSemVidas ? '∞' : estadoJogo?.coracoes ?? 5}
           {combo >= 2 && <span className="combo-badge">🔥 {combo}x</span>}
         </div>
       </header>
