@@ -1,23 +1,13 @@
 import { useEffect, useState } from 'react'
-import { obterTokenAuth } from '../servicos/repositorioDados.js'
+import { apiFetchAuth, limparSessaoAuth, obterTokenAuth } from '../servicos/repositorioDados.js'
 
-function getApiBaseUrl() {
-  const fallback = 'https://duocode-api.onrender.com'
-  try {
-    const raw = import.meta?.env?.VITE_API_URL
-    const base = (raw && String(raw).trim()) || fallback
-    return base.replace(/\/+$/, '')
-  } catch {
-    return fallback
-  }
-}
-
-export default function Comunidades({ user }) {
+export default function Comunidades({ user, onSessaoExpirada }) {
   const [grupos, setGrupos] = useState([])
   const [grupoAtivo, setGrupoAtivo] = useState(null)
   const [mensagens, setMensagens] = useState([])
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState('')
+  const [sessaoExpirada, setSessaoExpirada] = useState(false)
 
   const [mostrarNovoGrupo, setMostrarNovoGrupo] = useState(false)
   const [novoNome, setNovoNome] = useState('')
@@ -29,41 +19,48 @@ export default function Comunidades({ user }) {
   const [projCodigo, setProjCodigo] = useState('')
   const [projLink, setProjLink] = useState('')
 
-  const apiBase = getApiBaseUrl()
-
   async function apiFetch(path, options = {}) {
     const token = obterTokenAuth()
-    const res = await fetch(`${apiBase}${path}`, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {})
-      }
-    })
+    if (!token) {
+      setSessaoExpirada(true)
+      throw new Error('Sessão inválida ou expirada. Termina e volta a iniciar sessão.')
+    }
+
+    const res = await apiFetchAuth(path, options)
     const data = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(data?.error || 'Erro ao comunicar com o servidor.')
+
+    if (res.status === 401) {
+      limparSessaoAuth()
+      setSessaoExpirada(true)
+      if (typeof onSessaoExpirada === 'function') onSessaoExpirada()
+      throw new Error(data?.error || 'Sessão inválida ou expirada.')
+    }
+
+    if (!res.ok) {
+      throw new Error(data?.error || 'Erro ao comunicar com o servidor.')
+    }
+
+    setSessaoExpirada(false)
     return data
   }
 
   async function carregarGrupos() {
-    if (!apiBase) return
     try {
+      setErro('')
       const data = await apiFetch('/api/groups')
-      setGrupos(data.groups || [])
-      if (!grupoAtivo && data.groups?.length > 0) {
-        setGrupoAtivo(data.groups[0])
-      }
+      const lista = Array.isArray(data.groups) ? data.groups : []
+      setGrupos(lista)
+      setGrupoAtivo((atual) => atual || lista[0] || null)
     } catch (e) {
       setErro(e.message)
     }
   }
 
   async function carregarMensagens(groupId) {
-    if (!apiBase || !groupId) return
+    if (!groupId) return
     try {
-      const data = await apiFetch(`/api/groups/${groupId}/messages`)
-      setMensagens(data.messages || [])
+      const data = await apiFetch(`/api/groups/${encodeURIComponent(groupId)}/messages`)
+      setMensagens(Array.isArray(data.messages) ? data.messages : [])
     } catch (e) {
       setErro(e.message)
     }
@@ -74,11 +71,26 @@ export default function Comunidades({ user }) {
   }, [])
 
   useEffect(() => {
-    if (!grupoAtivo?.id) return
-    carregarMensagens(grupoAtivo.id)
-    const timer = setInterval(() => carregarMensagens(grupoAtivo.id), 4000)
-    return () => clearInterval(timer)
-  }, [grupoAtivo?.id])
+    if (!grupoAtivo?.id || sessaoExpirada) return
+    let ativo = true
+
+    const buscar = async () => {
+      try {
+        const data = await apiFetch(`/api/groups/${encodeURIComponent(grupoAtivo.id)}/messages`)
+        if (ativo) setMensagens(Array.isArray(data.messages) ? data.messages : [])
+      } catch (e) {
+        if (ativo) setErro(e.message)
+      }
+    }
+
+    buscar()
+    const timer = setInterval(buscar, 4000)
+
+    return () => {
+      ativo = false
+      clearInterval(timer)
+    }
+  }, [grupoAtivo?.id, sessaoExpirada])
 
   async function criarGrupo(e) {
     e.preventDefault()
@@ -93,7 +105,7 @@ export default function Comunidades({ user }) {
       setNovaDesc('')
       setMostrarNovoGrupo(false)
       await carregarGrupos()
-      setGrupoAtivo(data.group)
+      if (data?.group) setGrupoAtivo(data.group)
     } catch (e) {
       setErro(e.message)
     }
@@ -106,7 +118,7 @@ export default function Comunidades({ user }) {
     try {
       if (modoProjeto) {
         if (!projTitulo.trim() && !projCodigo.trim()) return
-        await apiFetch(`/api/groups/${grupoAtivo.id}/messages`, {
+        await apiFetch(`/api/groups/${encodeURIComponent(grupoAtivo.id)}/messages`, {
           method: 'POST',
           body: JSON.stringify({
             tipo: 'projeto',
@@ -126,7 +138,7 @@ export default function Comunidades({ user }) {
         setModoProjeto(false)
       } else {
         if (!texto.trim()) return
-        await apiFetch(`/api/groups/${grupoAtivo.id}/messages`, {
+        await apiFetch(`/api/groups/${encodeURIComponent(grupoAtivo.id)}/messages`, {
           method: 'POST',
           body: JSON.stringify({ tipo: 'texto', conteudo: texto.trim() })
         })
@@ -146,12 +158,21 @@ export default function Comunidades({ user }) {
           <h1>Comunidades &amp; Grupos 💬</h1>
           <p className="muted">Conversa, cria grupos de estudo e partilha os teus projetos.</p>
         </div>
-        <button className="primary-btn" style={{ width: 'auto', padding: '10px 18px' }} onClick={() => setMostrarNovoGrupo((v) => !v)}>
+        <button
+          className="primary-btn"
+          style={{ width: 'auto', padding: '10px 18px' }}
+          onClick={() => setMostrarNovoGrupo((v) => !v)}
+          disabled={sessaoExpirada}
+        >
           {mostrarNovoGrupo ? 'Fechar' : '+ Novo grupo'}
         </button>
       </div>
 
-      {erro && <div className="error-msg" style={{ marginBottom: 12 }}>{erro}</div>}
+      {erro && (
+        <div className="error-msg" style={{ marginBottom: 12 }}>
+          {erro}
+        </div>
+      )}
 
       {mostrarNovoGrupo && (
         <form onSubmit={criarGrupo} className="editor-panel" style={{ marginBottom: 16, padding: 16, display: 'grid', gap: 10 }}>
@@ -301,6 +322,7 @@ export default function Comunidades({ user }) {
                     style={{ width: 'auto', padding: '10px 14px' }}
                     onClick={() => setModoProjeto((v) => !v)}
                     title="Anexar projeto ou código"
+                    disabled={sessaoExpirada}
                   >
                     {modoProjeto ? 'Cancelar projeto' : '📦 Projeto'}
                   </button>
@@ -309,8 +331,9 @@ export default function Comunidades({ user }) {
                     onChange={(e) => setTexto(e.target.value)}
                     placeholder={modoProjeto ? 'Nota sobre o projeto...' : 'Escreve uma mensagem...'}
                     style={{ flex: 1, padding: '10px 12px', borderRadius: 10, border: '1px solid #cbd5e1' }}
+                    disabled={sessaoExpirada}
                   />
-                  <button type="submit" className="primary-btn" style={{ width: 'auto', padding: '10px 18px' }}>
+                  <button type="submit" className="primary-btn" style={{ width: 'auto', padding: '10px 18px' }} disabled={sessaoExpirada}>
                     Enviar
                   </button>
                 </div>
