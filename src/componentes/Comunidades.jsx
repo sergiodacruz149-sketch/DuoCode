@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { obterTokenAuth } from '../servicos/repositorioDados.js'
 
 function getApiBaseUrl() {
+  const fallback = 'https://duocode-api.onrender.com'
   try {
-    return (import.meta?.env?.VITE_API_URL || '').replace(/\/+$/, '')
+    const raw = import.meta?.env?.VITE_API_URL
+    const base = (raw && String(raw).trim()) || fallback
+    return base.replace(/\/+$/, '')
   } catch {
-    return ''
+    return fallback
   }
 }
 
