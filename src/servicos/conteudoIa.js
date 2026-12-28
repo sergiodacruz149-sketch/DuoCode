@@ -59,16 +59,37 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEO
       let detalhe = ''
       try {
         const errJson = await res.json()
-        detalhe = errJson?.erro || errJson?.error ? `: ${errJson.erro || errJson.error}` : ''
+        const msg = errJson?.erro || errJson?.error || errJson?.message
+        detalhe = msg ? `: ${msg}` : ''
       } catch {
         // Ignora corpo não-JSON
       }
-      throw new Error(`HTTP ${res.status}${detalhe}`)
+      const err = new Error(`HTTP ${res.status}${detalhe}`)
+      err.status = res.status
+      throw err
     }
     return await res.json()
   } finally {
     clearTimeout(timer)
   }
+}
+
+async function postComFallbackRotas(baseUrl, rotas, payload) {
+  let ultimoErro = null
+  for (const rota of rotas) {
+    try {
+      return await fetchJsonWithTimeout(`${baseUrl}${rota}`, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      })
+    } catch (err) {
+      ultimoErro = err
+      if (err?.status && err.status !== 404) {
+        throw err
+      }
+    }
+  }
+  throw ultimoErro || new Error('Rota de IA indisponível')
 }
 
 function gerarLicoesFallback(cursoId, quantidade = 4) {
@@ -107,6 +128,7 @@ export async function gerarPacoteCursoIa({
   cursoId,
   nivel = 'Iniciante',
   quantidade = 4,
+  idioma = 'pt-PT',
   provider = 'gemini',
   forcarAtualizacao = false
 }) {
@@ -120,24 +142,30 @@ export async function gerarPacoteCursoIa({
   const baseUrl = getApiBaseUrl()
 
   try {
-    const data = await fetchJsonWithTimeout(`${baseUrl}/api/ai/pack`, {
-      method: 'POST',
-      body: JSON.stringify({
+    const data = await postComFallbackRotas(
+      baseUrl,
+      ['/api/ai/pack', '/api/ai/course-pack'],
+      {
         cursoId: curso.id,
         cursoNome: curso.nome,
         nivel: curso.nivel || nivel,
         quantidade: Number(quantidade) || 4,
+        idioma,
         provider
-      })
-    })
+      }
+    )
 
-    const licoesIa = Array.isArray(data?.licoes)
-      ? data.licoes.map((l, idx) => ({
-          ...l,
-          id: l.id || `${curso.id}-ia-${Date.now()}-${idx}`,
-          origem: 'ia'
-        }))
-      : []
+    const listaBruta = Array.isArray(data?.licoes)
+      ? data.licoes
+      : Array.isArray(data?.lessons)
+        ? data.lessons
+        : []
+
+    const licoesIa = listaBruta.map((l, idx) => ({
+      ...l,
+      id: l.id || `${curso.id}-ia-${Date.now()}-${idx}`,
+      origem: 'ia'
+    }))
     const exerciciosIa = Array.isArray(data?.exercicios) ? data.exercicios : []
 
     const anteriores = Array.isArray(cache?.licoes) ? cache.licoes : []
@@ -154,22 +182,26 @@ export async function gerarPacoteCursoIa({
 
     return {
       ...obterPacoteLocal(curso.id),
+      online: true,
       aviso: ''
     }
   } catch (err) {
     const motivo = err?.cause?.message || err?.message || 'Erro desconhecido'
     const anteriores = Array.isArray(cache?.licoes) ? cache.licoes : []
-    const extrasLocal = gerarLicoesFallback(curso.id, quantidade)
+    const extrasLocal = anteriores.length > 0 ? [] : gerarLicoesFallback(curso.id, quantidade)
 
-    writeCache(curso.id, {
-      provider: cache?.provider || provider,
-      licoes: [...anteriores, ...extrasLocal],
-      exercicios: cache?.exercicios || []
-    })
+    if (extrasLocal.length > 0) {
+      writeCache(curso.id, {
+        provider: cache?.provider || provider,
+        licoes: extrasLocal,
+        exercicios: cache?.exercicios || []
+      })
+    }
 
     return {
       ...obterPacoteLocal(curso.id),
-      aviso: `Sem resposta da IA (${motivo}). Fallback local activo.`
+      online: false,
+      aviso: `IA online indisponível (${motivo}).`
     }
   }
 }
@@ -179,48 +211,47 @@ export async function avaliarExercicioIa({
   codigo,
   enunciado,
   perguntaTutor = '',
+  idioma = 'pt-PT',
   provider = 'gemini'
 }) {
   const curso = courseById(cursoId)
   const baseUrl = getApiBaseUrl()
 
   try {
-    const data = await fetchJsonWithTimeout(`${baseUrl}/api/ai/grade`, {
-      method: 'POST',
-      body: JSON.stringify({
+    const data = await postComFallbackRotas(
+      baseUrl,
+      ['/api/ai/grade', '/api/ai/evaluate'],
+      {
         cursoId: curso.id,
         cursoNome: curso.nome,
         codigo: String(codigo || ''),
         enunciado: String(enunciado || ''),
         perguntaTutor: String(perguntaTutor || ''),
+        idioma,
         provider
-      })
-    })
+      }
+    )
 
+    const aprovado = Boolean(data?.aprovado ?? data?.approved ?? true)
     return {
       ok: true,
       offline: false,
-      aprovado: Boolean(data?.aprovado),
-      pontuacao: Number(data?.pontuacao ?? 85),
-      mascoteState: data?.mascoteState || (data?.aprovado ? 'excited' : 'angryThinking'),
-      feedback: data?.feedback || 'Avaliação concluída.',
-      proximaDica: data?.proximaDica || ''
+      aprovado,
+      pontuacao: Number(data?.pontuacao ?? data?.score ?? 85),
+      mascoteState: data?.mascoteState || (aprovado ? 'excited' : 'angryThinking'),
+      feedback: String(data?.feedback || data?.resposta || 'Avaliação concluída.'),
+      proximaDica: String(data?.proximaDica || data?.dica || '')
     }
   } catch (err) {
     const motivo = err?.cause?.message || err?.message || 'Erro desconhecido'
-    const limpo = String(codigo || '').trim()
-    const temSaida = /escreva|console\.log|print|retorno|return/i.test(limpo)
-
     return {
       ok: false,
       offline: true,
-      aprovado: temSaida,
-      pontuacao: temSaida ? 78 : 55,
-      mascoteState: 'thinking',
-      feedback: perguntaTutor
-        ? `Tutor offline (${motivo}): para "${perguntaTutor}", valida entradas e garanta saída clara em ${curso.nome}.`
-        : `Não foi possível avaliar online (${motivo}). Verifica o teu código localmente.`,
-      proximaDica: 'Testa casos limite (zero, vazio ou inválido) antes de avançar.'
+      aprovado: false,
+      pontuacao: 0,
+      mascoteState: 'bugPanic',
+      feedback: `Falha na resposta online do tutor (${motivo}). Verifica o backend em ${baseUrl} e a chave da IA.`,
+      proximaDica: 'Confirma se as rotas /api/ai/pack e /api/ai/grade estão ativas no Render.'
     }
   }
 }

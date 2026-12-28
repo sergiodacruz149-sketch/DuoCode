@@ -20,6 +20,13 @@ import {
   registarErroQuestao,
   removerErroQuestao
 } from './servicos/repositorioDados.js'
+import {
+  IDIOMAS_10,
+  t,
+  obterDirecaoIdioma,
+  pararFalaMascote,
+  tocarSomJogo
+} from './servicos/idiomaAudio.js'
 import MascoteComponente from './componentes/Mascote.jsx'
 import { OwlMascot } from './componentes/OwlMascot.jsx'
 import TrilhoCurso from './componentes/TrilhoCurso.jsx'
@@ -77,6 +84,9 @@ function App() {
   const [saida, setSaida] = useState('')
   const [executado, setExecutado] = useState(false)
 
+  const [idiomaApp, setIdiomaApp] = useState(() => localStorage.getItem('duocode_lang') || 'pt-PT')
+  const [vozAtiva, setVozAtiva] = useState(() => localStorage.getItem('duocode_voice') !== '0')
+
   const [pacote, setPacote] = useState(() => obterPacoteLocal(cursos[0].id))
   const [carregandoIa, setCarregandoIa] = useState(false)
   const [statusIa, setStatusIa] = useState('')
@@ -95,6 +105,8 @@ function App() {
   const errorStreakRef = useRef(0)
   const typingTimerRef = useRef(null)
 
+  const somAtivo = estadoJogo?.somAtivo !== false
+
   const regrasSenha = {
     tamanho: senha.length >= 8,
     maiuscula: /[A-Z]/.test(senha),
@@ -107,6 +119,16 @@ function App() {
   const extrasIa = (pacote?.licoes || []).filter((l) => l.origem === 'ia')
   const aulas = obterLicoes(curso.id, extrasIa)
   const aulaAtual = aulas[aulaIndex] || aulas[0] || { titulo: 'Lição', tipo: 'Teoria', texto: '', xp: 10 }
+
+  useEffect(() => {
+    localStorage.setItem('duocode_lang', idiomaApp)
+    document.documentElement.dir = obterDirecaoIdioma(idiomaApp)
+  }, [idiomaApp])
+
+  useEffect(() => {
+    localStorage.setItem('duocode_voice', vozAtiva ? '1' : '0')
+    if (!vozAtiva) pararFalaMascote()
+  }, [vozAtiva])
 
   useEffect(() => {
     const logado = getLogado()
@@ -157,6 +179,7 @@ function App() {
   useEffect(() => {
     return () => {
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
+      pararFalaMascote()
     }
   }, [])
 
@@ -179,6 +202,7 @@ function App() {
   }
 
   function handlePerderVida() {
+    tocarSomJogo('erro', somAtivo)
     triggerMascot('angryThinking', 3000)
     atualizarEstadoJogo((prev) =>
       prev.modoTreinoSemVidas
@@ -216,6 +240,7 @@ function App() {
 
     setLicaoEmJogo(null)
     setModoRevisao(false)
+    tocarSomJogo('vitoria', somAtivo)
     triggerMascot('excited', 3500)
   }
 
@@ -240,12 +265,14 @@ function App() {
     const nomeLimpo = nome.trim()
     if (!nomeLimpo || !senha.trim()) {
       setErro('Preenche o teu nome e a palavra-passe.')
+      tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 2500)
       return
     }
 
     if (modoAuth === 'register' && !senhaForteOk) {
       setErro('A senha precisa de 8+ caracteres, maiúscula, minúscula, número e símbolo.')
+      tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 2500)
       return
     }
@@ -267,6 +294,7 @@ function App() {
         const data = await res.json().catch(() => ({}))
         if (!res.ok) {
           setErro(data?.error || 'Não foi possível autenticar.')
+          tocarSomJogo('erro', somAtivo)
           triggerMascot('disappointed', 3000)
           setAAutenticar(false)
           return
@@ -279,6 +307,7 @@ function App() {
         }
         setLogado(conta)
         setUser(conta)
+        tocarSomJogo('acerto', somAtivo)
         triggerMascot('enthusiastic', 3000)
         setAAutenticar(false)
         return
@@ -292,22 +321,26 @@ function App() {
     if (modoAuth === 'login') {
       if (!existente) {
         setErro('Conta não encontrada. Muda para "Criar conta" para registares.')
+        tocarSomJogo('erro', somAtivo)
         triggerMascot('disappointed', 3000)
         return
       }
       if (existente.senha !== senha) {
         setErro('Essa palavra-passe não corresponde a esta conta.')
+        tocarSomJogo('erro', somAtivo)
         triggerMascot('disappointed', 3000)
         return
       }
       setLogado(existente)
       setUser(existente)
+      tocarSomJogo('acerto', somAtivo)
       triggerMascot('enthusiastic', 3000)
       return
     }
 
     if (existente) {
       setErro('Esse nome já está em uso. Muda para "Iniciar sessão".')
+      tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 3000)
       return
     }
@@ -316,10 +349,12 @@ function App() {
     salvarUsuario(novo)
     setLogado(novo)
     setUser(novo)
+    tocarSomJogo('vitoria', somAtivo)
     triggerMascot('excited', 3000)
   }
 
   function sair() {
+    pararFalaMascote()
     logout()
     limparSessaoAuth()
     setUser(null)
@@ -340,6 +375,7 @@ function App() {
   }
 
   function exportarDados() {
+    tocarSomJogo('clique', somAtivo)
     const dados = {
       ...localDatabase.getAll(),
       versao: '1.8',
@@ -371,12 +407,15 @@ function App() {
       const pareceErro = /erro|error|referenceerror|syntaxerror|typeerror/i.test(String(resultado))
       if (pareceErro) {
         errorStreakRef.current += 1
+        tocarSomJogo('erro', somAtivo)
         triggerMascot(errorStreakRef.current >= 3 ? 'bugPanic' : 'angryThinking', 4000)
       } else {
         errorStreakRef.current = 0
+        tocarSomJogo('xp', somAtivo)
         triggerMascot('excited', 3000)
       }
     } else {
+      tocarSomJogo('clique', somAtivo)
       setSaida(
         'Código guardado localmente. Para executar ' +
           curso.nome +
@@ -389,6 +428,7 @@ function App() {
   async function gerarMaisAulasIa() {
     setCarregandoIa(true)
     setStatusIa('A gerar novas aulas e exercícios com IA...')
+    tocarSomJogo('clique', somAtivo)
     triggerMascot('thinking', 0)
 
     const novoPacote = await gerarPacoteCursoIa({
@@ -412,19 +452,16 @@ function App() {
     }
     const combinadasIa = [...mapa.values()]
 
-    const pacoteAtualizado = {
-      ...novoPacote,
-      licoes: combinadasIa
-    }
-
-    setPacote(pacoteAtualizado)
+    setPacote({ ...novoPacote, licoes: combinadasIa })
     setCarregandoIa(false)
 
     if (novoPacote.aviso) {
       setStatusIa(novoPacote.aviso)
+      tocarSomJogo('aviso', somAtivo)
       triggerMascot('disappointed', 3500)
     } else {
       setStatusIa(`+${recebidasIa.length} aulas adicionadas ao trilho (total IA: ${combinadasIa.length}).`)
+      tocarSomJogo('xp', somAtivo)
       triggerMascot('excited', 3500)
     }
   }
@@ -432,6 +469,7 @@ function App() {
   async function pedirAvaliacaoIa() {
     setAvaliandoIa(true)
     setAvaliacaoIa(null)
+    tocarSomJogo('clique', somAtivo)
     triggerMascot('thinking', 0)
 
     const codigoAtual =
@@ -448,6 +486,7 @@ function App() {
 
     setAvaliacaoIa(resultado)
     setAvaliandoIa(false)
+    tocarSomJogo(resultado.aprovado ? 'acerto' : 'aviso', somAtivo)
     triggerMascot(resultado.mascoteState || (resultado.aprovado ? 'excited' : 'angryThinking'), 4000)
   }
 
@@ -501,6 +540,7 @@ function App() {
               onClick={() => {
                 setModoAuth('login')
                 setErro('')
+                tocarSomJogo('clique', somAtivo)
                 triggerMascot('idle', 2000)
               }}
             >
@@ -512,6 +552,7 @@ function App() {
               onClick={() => {
                 setModoAuth('register')
                 setErro('')
+                tocarSomJogo('clique', somAtivo)
                 triggerMascot('curious', 2000)
               }}
             >
@@ -625,63 +666,68 @@ function App() {
             onClick={() => {
               setPagina('inicio')
               setMenu(false)
+              tocarSomJogo('clique', somAtivo)
               triggerMascot('idle', 0)
             }}
           >
-            <span>⌂</span> Início
+            <span>⌂</span> {t(idiomaApp, 'navInicio')}
           </button>
           <button
             className={pagina === 'cursos' ? 'nav-item active' : 'nav-item'}
             onClick={() => {
               setPagina('cursos')
               setMenu(false)
+              tocarSomJogo('clique', somAtivo)
               triggerMascot('curious', 2500)
             }}
           >
-            <span>▤</span> Os meus cursos
+            <span>▤</span> {t(idiomaApp, 'navCursos')}
           </button>
           <button
             className={pagina === 'aula' ? 'nav-item active' : 'nav-item'}
             onClick={() => {
               setPagina('aula')
               setMenu(false)
+              tocarSomJogo('clique', somAtivo)
               triggerMascot('determined', 2500)
             }}
           >
-            <span>⚡</span> Trilho de jogo
+            <span>⚡</span> {t(idiomaApp, 'navTrilho')}
           </button>
           <button
             className={pagina === 'comunidades' ? 'nav-item active' : 'nav-item'}
             onClick={() => {
               setPagina('comunidades')
               setMenu(false)
+              tocarSomJogo('clique', somAtivo)
               triggerMascot('excited', 2500)
             }}
           >
-            <span>💬</span> Comunidades
+            <span>💬</span> {t(idiomaApp, 'navComunidades')}
           </button>
           <button
             className={pagina === 'conquistas' ? 'nav-item active' : 'nav-item'}
             onClick={() => {
               setPagina('conquistas')
               setMenu(false)
+              tocarSomJogo('clique', somAtivo)
               triggerMascot('excited', 3000)
             }}
           >
-            <span>🏆</span> Conquistas
+            <span>🏆</span> {t(idiomaApp, 'navConquistas')}
           </button>
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-owl">
             <Mascote small state={mascotState} />
-            <strong>Continua assim!</strong>
-            <p>Cada fase aproxima-te do próximo nível.</p>
+            <strong>{t(idiomaApp, 'tutorNome')}</strong>
+            <p>{t(idiomaApp, 'boasVindas')}</p>
           </div>
           <button className="nav-item logout-btn" onClick={sair}>
-            <span>↪</span> Terminar sessão
+            <span>↪</span> {t(idiomaApp, 'sair')}
           </button>
           <div className="offline-tag">
-            <span className="status-dot" /> Progresso sincronizado
+            <span className="status-dot" /> {t(idiomaApp, 'progressoSync')}
           </div>
         </div>
       </aside>
@@ -696,19 +742,42 @@ function App() {
             DuoCode <span>/</span>{' '}
             <b>
               {pagina === 'inicio'
-                ? 'Início'
+                ? t(idiomaApp, 'navInicio')
                 : pagina === 'cursos'
-                  ? 'Cursos'
+                  ? t(idiomaApp, 'navCursos')
                   : pagina === 'aula'
-                    ? 'Trilho de jogo'
+                    ? t(idiomaApp, 'navTrilho')
                     : pagina === 'comunidades'
-                      ? 'Comunidades'
+                      ? t(idiomaApp, 'navComunidades')
                       : pagina === 'editor'
-                        ? 'Editor'
-                        : 'Conquistas'}
+                        ? t(idiomaApp, 'abrirEditor')
+                        : t(idiomaApp, 'navConquistas')}
             </b>
           </div>
           <div className="top-actions">
+            <select
+              aria-label="Idioma da aplicação e voz"
+              value={idiomaApp}
+              onChange={(e) => {
+                tocarSomJogo('clique', somAtivo)
+                setIdiomaApp(e.target.value)
+              }}
+              style={{
+                borderRadius: 10,
+                padding: '6px 8px',
+                border: '1px solid rgba(148, 163, 184, 0.35)',
+                background: '#0f172a',
+                color: '#f8fafc',
+                fontSize: 12,
+                fontWeight: 600
+              }}
+            >
+              {IDIOMAS_10.map((item) => (
+                <option key={item.codigo} value={item.codigo}>
+                  {item.flag} {item.label}
+                </option>
+              ))}
+            </select>
             <div className="stat-chip fire">
               🔥 <b>{streak}</b>
               <small>dias</small>
@@ -765,7 +834,13 @@ function App() {
                   como um jogo.
                 </h2>
                 <p>Desbloqueia fases uma a uma, ganha XP e treina com IA.</p>
-                <button className="hero-btn" onClick={() => setPagina('aula')}>
+                <button
+                  className="hero-btn"
+                  onClick={() => {
+                    tocarSomJogo('clique', somAtivo)
+                    setPagina('aula')
+                  }}
+                >
                   Jogar agora <span>→</span>
                 </button>
                 <div className="hero-progress">
@@ -822,6 +897,7 @@ function App() {
                     <button
                       className="course-btn"
                       onClick={() => {
+                        tocarSomJogo('clique', somAtivo)
                         setCurso(c)
                         setAulaIndex(0)
                         setPagina('aula')
@@ -833,6 +909,7 @@ function App() {
                     <button
                       className="editor-shortcut"
                       onClick={() => {
+                        tocarSomJogo('clique', somAtivo)
                         setCurso(c)
                         setPagina('editor')
                         setSaida('')
@@ -884,6 +961,7 @@ function App() {
                     <button
                       className="course-btn"
                       onClick={() => {
+                        tocarSomJogo('clique', somAtivo)
                         setCurso(c)
                         setAulaIndex(0)
                         setPagina('aula')
@@ -894,6 +972,7 @@ function App() {
                     <button
                       className="editor-shortcut"
                       onClick={() => {
+                        tocarSomJogo('clique', somAtivo)
                         setCurso(c)
                         setPagina('editor')
                         setSaida('')
@@ -913,8 +992,14 @@ function App() {
         {pagina === 'aula' && (
           <div className="page-content lesson-page">
             <div className="editor-actions" style={{ justifyContent: 'space-between', padding: 0 }}>
-              <button className="back-link" onClick={() => setPagina('inicio')}>
-                ← Voltar ao painel
+              <button
+                className="back-link"
+                onClick={() => {
+                  tocarSomJogo('clique', somAtivo)
+                  setPagina('inicio')
+                }}
+              >
+                {t(idiomaApp, 'voltarPainel')}
               </button>
               <span className="muted">
                 {curso.icon} {curso.nome} · {aulas.length} fases
@@ -948,31 +1033,37 @@ function App() {
                     gerandoIa={carregandoIa}
                     avisoIa={statusIa}
                     onIniciarLicao={(licao, idx) => {
+                      tocarSomJogo('clique', somAtivo)
                       setAulaIndex(idx)
                       setModoRevisao(false)
                       setLicaoEmJogo(licao)
                       triggerMascot('determined', 2500)
                     }}
                     onRevisarErros={() => {
+                      tocarSomJogo('clique', somAtivo)
                       setModoRevisao(true)
                       setLicaoEmJogo(
                         aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão de erros', xp: 20 }
                       )
                     }}
                     onGerarIa={gerarMaisAulasIa}
-                    onToggleTreino={() =>
+                    onToggleTreino={() => {
+                      tocarSomJogo('clique', somAtivo)
                       atualizarEstadoJogo((prev) => ({
                         ...prev,
                         modoTreinoSemVidas: !prev.modoTreinoSemVidas
                       }))
-                    }
-                    onToggleSom={() =>
+                    }}
+                    onToggleSom={() => {
+                      const proximo = !somAtivo
+                      tocarSomJogo('clique', proximo)
                       atualizarEstadoJogo((prev) => ({
                         ...prev,
-                        somAtivo: prev.somAtivo === false ? true : false
+                        somAtivo: proximo
                       }))
-                    }
+                    }}
                     onAbrirEditor={() => {
+                      tocarSomJogo('clique', somAtivo)
                       setPagina('editor')
                       setSaida('')
                       setExecutado(false)
@@ -989,6 +1080,11 @@ function App() {
                 estadoMascote={mascotState}
                 statusIa={statusIa}
                 carregandoIa={carregandoIa}
+                idioma={idiomaApp}
+                vozAtiva={vozAtiva}
+                somAtivo={somAtivo}
+                onChangeIdioma={setIdiomaApp}
+                onToggleVoz={() => setVozAtiva((v) => !v)}
                 onGerarAulas={gerarMaisAulasIa}
                 onEstadoMascoteChange={triggerMascot}
               />

@@ -1,6 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { OwlMascot } from './OwlMascot.jsx'
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js'
+import {
+  IDIOMAS_10,
+  t,
+  falarMascote,
+  pararFalaMascote,
+  tocarSomJogo
+} from '../servicos/idiomaAudio.js'
 
 export default function TutorMascoteIa({
   curso,
@@ -9,25 +16,52 @@ export default function TutorMascoteIa({
   estadoMascote,
   statusIa,
   carregandoIa,
+  idioma,
+  vozAtiva,
+  somAtivo,
+  onChangeIdioma,
+  onToggleVoz,
   onGerarAulas,
   onEstadoMascoteChange
 }) {
   const [aberto, setAberto] = useState(true)
   const [pergunta, setPergunta] = useState('')
   const [aPensar, setAPensar] = useState(false)
+  const [aFalar, setAFalar] = useState(false)
   const [mensagens, setMensagens] = useState(() => [
     {
       id: 'boas-vindas',
       autor: 'tutor',
-      texto:
-        'Estou ao teu lado no trilho. Clica numa ação rápida ou pergunta o que travou na lógica.'
+      texto: t(idioma, 'boasVindas')
     }
   ])
+
+  useEffect(() => {
+    setMensagens((prev) =>
+      prev.map((m) =>
+        m.id === 'boas-vindas' ? { ...m, texto: t(idioma, 'boasVindas') } : m
+      )
+    )
+  }, [idioma])
+
+  useEffect(() => {
+    return () => pararFalaMascote()
+  }, [])
+
+  function falarTexto(texto) {
+    falarMascote(texto, {
+      idioma,
+      vozAtiva,
+      onStart: () => setAFalar(true),
+      onEnd: () => setAFalar(false)
+    })
+  }
 
   async function enviarAoTutor(promptCustom, modo = 'duvida') {
     const texto = String(promptCustom ?? pergunta).trim()
     if (!texto || aPensar) return
 
+    tocarSomJogo('clique', somAtivo)
     const msgUser = { id: `u-${Date.now()}`, autor: 'user', texto }
     setMensagens((prev) => [...prev.slice(-7), msgUser])
     if (!promptCustom) setPergunta('')
@@ -37,9 +71,9 @@ export default function TutorMascoteIa({
 
     const enunciado =
       modo === 'explicar'
-        ? `Explica de forma simples e visual a fase "${aulaAtual?.titulo || 'atual'}".`
+        ? `Explica em ${idioma} de forma simples e visual a fase "${aulaAtual?.titulo || 'atual'}".`
         : modo === 'bug'
-          ? `Encontra possíveis bugs ou armadilhas na fase "${aulaAtual?.titulo || 'atual'}".`
+          ? `Encontra possíveis bugs ou armadilhas na fase "${aulaAtual?.titulo || 'atual'}" e responde em ${idioma}.`
           : aulaAtual?.desafio || aulaAtual?.titulo || 'Exercício'
 
     const res = await avaliarExercicioIa({
@@ -50,7 +84,7 @@ export default function TutorMascoteIa({
     })
 
     const respostaFormatada = res.proximaDica
-      ? `${res.feedback}\n\n💡 Próximo passo: ${res.proximaDica}`
+      ? `${res.feedback}\n\n💡 ${t(idioma, 'proxPasso')}: ${res.proximaDica}`
       : res.feedback
 
     setMensagens((prev) => [
@@ -64,26 +98,36 @@ export default function TutorMascoteIa({
     ])
 
     setAPensar(false)
+    tocarSomJogo(res.aprovado ? 'acerto' : 'aviso', somAtivo)
     onEstadoMascoteChange?.(res.mascoteState || 'excited', 3500)
+    falarTexto(respostaFormatada)
   }
+
+  const ultimaRespostaTutor = [...mensagens].reverse().find((m) => m.autor === 'tutor')?.texto || ''
 
   return (
     <aside className={`duo-tutor-dock ${aberto ? 'is-open' : 'is-collapsed'}`}>
       <div className="duo-tutor-header">
         <div className="duo-tutor-identity">
-          <div className="duo-tutor-avatar-ring">
-            <OwlMascot state={aPensar ? 'thinking' : estadoMascote} alt="Tutor DuoCode" />
+          <div className={`duo-tutor-avatar-ring ${aFalar ? 'is-speaking' : ''}`}>
+            <OwlMascot
+              state={aPensar ? 'thinking' : aFalar ? 'enthusiastic' : estadoMascote}
+              alt="Tutor DuoCode"
+            />
           </div>
           <div>
-            <span className="duo-tutor-badge">TUTOR IA · AO VIVO</span>
-            <strong>Coruja Mentor</strong>
+            <span className="duo-tutor-badge">{t(idioma, 'tutorBadge')}</span>
+            <strong>{t(idioma, 'tutorNome')}</strong>
             <small>{curso?.nome || 'Trilho ativo'}</small>
           </div>
         </div>
         <button
           type="button"
           className="duo-tutor-toggle"
-          onClick={() => setAberto((v) => !v)}
+          onClick={() => {
+            tocarSomJogo('clique', somAtivo)
+            setAberto((v) => !v)
+          }}
           aria-label="Alternar tutor"
         >
           {aberto ? '—' : '🦉'}
@@ -92,27 +136,68 @@ export default function TutorMascoteIa({
 
       {aberto && (
         <>
+          <div className="duo-tutor-controls">
+            <select
+              className="duo-lang-select"
+              value={idioma}
+              onChange={(e) => {
+                tocarSomJogo('clique', somAtivo)
+                onChangeIdioma?.(e.target.value)
+              }}
+              aria-label="Idioma da mascote e da app"
+            >
+              {IDIOMAS_10.map((item) => (
+                <option key={item.codigo} value={item.codigo}>
+                  {item.flag} {item.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="duo-voice-btn"
+              onClick={() => {
+                if (vozAtiva) pararFalaMascote()
+                onToggleVoz?.()
+              }}
+            >
+              {vozAtiva ? t(idioma, 'vozOn') : t(idioma, 'vozOff')}
+            </button>
+
+            <button
+              type="button"
+              className="duo-voice-btn"
+              onClick={() => falarTexto(ultimaRespostaTutor)}
+              disabled={!vozAtiva || !ultimaRespostaTutor}
+            >
+              {t(idioma, 'repetirVoz')}
+            </button>
+          </div>
+
           <div className="duo-tutor-chips">
             <button
               type="button"
-              onClick={() => enviarAoTutor('Explica esta fase em 3 pontos simples.', 'explicar')}
+              onClick={() => enviarAoTutor(t(idioma, 'promptExplicar'), 'explicar')}
               disabled={aPensar}
             >
-              ✨ Explicar fase
+              {t(idioma, 'explicarFase')}
             </button>
             <button
               type="button"
-              onClick={() => enviarAoTutor('Que erros comuns devo evitar aqui?', 'bug')}
+              onClick={() => enviarAoTutor(t(idioma, 'promptBug'), 'bug')}
               disabled={aPensar}
             >
-              🐛 Caçar bug
+              {t(idioma, 'cacarBug')}
             </button>
             <button
               type="button"
-              onClick={onGerarAulas}
+              onClick={() => {
+                tocarSomJogo('xp', somAtivo)
+                onGerarAulas?.()
+              }}
               disabled={carregandoIa || aPensar}
             >
-              {carregandoIa ? '⏳ A gerar...' : '⚡ +4 Fases IA'}
+              {carregandoIa ? t(idioma, 'aGerar') : t(idioma, 'gerarFases')}
             </button>
           </div>
 
@@ -132,7 +217,7 @@ export default function TutorMascoteIa({
             ))}
             {aPensar && (
               <div className="duo-msg is-tutor is-typing">
-                A analisar o teu trilho e código...
+                {t(idioma, 'aPensar')}
               </div>
             )}
           </div>
@@ -147,11 +232,11 @@ export default function TutorMascoteIa({
             <input
               value={pergunta}
               onChange={(e) => setPergunta(e.target.value)}
-              placeholder="Pergunta ao tutor..."
+              placeholder={t(idioma, 'placeholderTutor')}
               disabled={aPensar}
             />
             <button type="submit" disabled={aPensar || !pergunta.trim()}>
-              Enviar
+              {t(idioma, 'enviar')}
             </button>
           </form>
         </>

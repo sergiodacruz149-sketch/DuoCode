@@ -1,0 +1,444 @@
+export const IDIOMAS_10 = [
+  { codigo: 'pt-PT', label: 'Português', flag: '🇵🇹', dir: 'ltr' },
+  { codigo: 'en-US', label: 'English', flag: '🇺🇸', dir: 'ltr' },
+  { codigo: 'es-ES', label: 'Español', flag: '🇪🇸', dir: 'ltr' },
+  { codigo: 'fr-FR', label: 'Français', flag: '🇫🇷', dir: 'ltr' },
+  { codigo: 'de-DE', label: 'Deutsch', flag: '🇩🇪', dir: 'ltr' },
+  { codigo: 'it-IT', label: 'Italiano', flag: '🇮🇹', dir: 'ltr' },
+  { codigo: 'ru-RU', label: 'Русский', flag: '🇷🇺', dir: 'ltr' },
+  { codigo: 'ja-JP', label: '日本語', flag: '🇯🇵', dir: 'ltr' },
+  { codigo: 'ko-KR', label: '한국어', flag: '🇰🇷', dir: 'ltr' },
+  { codigo: 'ar-SA', label: 'العربية', flag: '🇸🇦', dir: 'rtl' }
+]
+
+const TRADUCOES = {
+  'pt-PT': {
+    tutorBadge: 'TUTOR IA · AO VIVO',
+    tutorNome: 'Coruja Mentor',
+    boasVindas: 'Estou ao teu lado no trilho. Clica numa ação rápida ou pergunta o que travou na lógica.',
+    explicarFase: '✨ Explicar fase',
+    cacarBug: '🐛 Caçar bug',
+    gerarFases: '⚡ +4 Fases IA',
+    aGerar: '⏳ A gerar...',
+    aPensar: 'A analisar o teu trilho e código...',
+    placeholderTutor: 'Pergunta ao tutor...',
+    enviar: 'Enviar',
+    vozOn: '🔊 Voz ON',
+    vozOff: '🔇 Voz OFF',
+    repetirVoz: '↻ Repetir',
+    promptExplicar: 'Explica esta fase em 3 pontos simples.',
+    promptBug: 'Que erros comuns devo evitar aqui?',
+    proxPasso: 'Próximo passo',
+    navInicio: 'Início',
+    navCursos: 'Os meus cursos',
+    navTrilho: 'Trilho de jogo',
+    navComunidades: 'Comunidades',
+    navConquistas: 'Conquistas',
+    sair: 'Terminar sessão',
+    progressoSync: 'Progresso sincronizado',
+    somOn: 'Som ON',
+    somOff: 'Som OFF',
+    treinoOff: 'Treino: OFF',
+    treinoOn: 'Treino: ON',
+    abrirEditor: 'Abrir editor',
+    voltarPainel: '← Voltar ao painel'
+  },
+  'en-US': {
+    tutorBadge: 'AI TUTOR · LIVE',
+    tutorNome: 'Owl Mentor',
+    boasVindas: 'I am right beside you on the path. Tap a quick action or ask what is blocking your logic.',
+    explicarFase: '✨ Explain lesson',
+    cacarBug: '🐛 Hunt bugs',
+    gerarFases: '⚡ +4 AI Lessons',
+    aGerar: '⏳ Generating...',
+    aPensar: 'Analyzing your path and code...',
+    placeholderTutor: 'Ask the tutor...',
+    enviar: 'Send',
+    vozOn: '🔊 Voice ON',
+    vozOff: '🔇 Voice OFF',
+    repetirVoz: '↻ Replay',
+    promptExplicar: 'Explain this lesson in 3 simple points.',
+    promptBug: 'What common mistakes should I avoid here?',
+    proxPasso: 'Next step',
+    navInicio: 'Home',
+    navCursos: 'My courses',
+    navTrilho: 'Game path',
+    navComunidades: 'Communities',
+    navConquistas: 'Achievements',
+    sair: 'Sign out',
+    progressoSync: 'Progress synced',
+    somOn: 'Sound ON',
+    somOff: 'Sound OFF',
+    treinoOff: 'Practice: OFF',
+    treinoOn: 'Practice: ON',
+    abrirEditor: 'Open editor',
+    voltarPainel: '← Back to dashboard'
+  },
+  'es-ES': {
+    tutorBadge: 'TUTOR IA · EN VIVO',
+    tutorNome: 'Búho Mentor',
+    boasVindas: 'Estoy a tu lado en la ruta. Pulsa una acción rápida o pregunta qué bloquea tu lógica.',
+    explicarFase: '✨ Explicar fase',
+    cacarBug: '🐛 Buscar bugs',
+    gerarFases: '⚡ +4 Fases IA',
+    aGerar: '⏳ Generando...',
+    aPensar: 'Analizando tu ruta y código...',
+    placeholderTutor: 'Pregunta al tutor...',
+    enviar: 'Enviar',
+    vozOn: '🔊 Voz ON',
+    vozOff: '🔇 Voz OFF',
+    repetirVoz: '↻ Repetir',
+    promptExplicar: 'Explica esta fase en 3 puntos sencillos.',
+    promptBug: '¿Qué errores comunes debo evitar aquí?',
+    proxPasso: 'Siguiente paso',
+    navInicio: 'Inicio',
+    navCursos: 'Mis cursos',
+    navTrilho: 'Ruta de juego',
+    navComunidades: 'Comunidades',
+    navConquistas: 'Logros',
+    sair: 'Cerrar sesión',
+    progressoSync: 'Progreso sincronizado',
+    somOn: 'Sonido ON',
+    somOff: 'Sonido OFF',
+    treinoOff: 'Práctica: OFF',
+    treinoOn: 'Práctica: ON',
+    abrirEditor: 'Abrir editor',
+    voltarPainel: '← Volver al panel'
+  },
+  'fr-FR': {
+    tutorBadge: 'TUTEUR IA · DIRECT',
+    tutorNome: 'Hibou Mentor',
+    boasVindas: 'Je suis à tes côtés sur le parcours. Choisis une action rapide ou pose ta question.',
+    explicarFase: '✨ Expliquer',
+    cacarBug: '🐛 Chasser bugs',
+    gerarFases: '⚡ +4 Leçons IA',
+    aGerar: '⏳ Génération...',
+    aPensar: 'Analyse de ton parcours et code...',
+    placeholderTutor: 'Demande au tuteur...',
+    enviar: 'Envoyer',
+    vozOn: '🔊 Voix ON',
+    vozOff: '🔇 Voix OFF',
+    repetirVoz: '↻ Répéter',
+    promptExplicar: 'Explique cette leçon en 3 points simples.',
+    promptBug: 'Quelles erreurs fréquentes éviter ici ?',
+    proxPasso: 'Étape suivante',
+    navInicio: 'Accueil',
+    navCursos: 'Mes cours',
+    navTrilho: 'Parcours jeu',
+    navComunidades: 'Communautés',
+    navConquistas: 'Succès',
+    sair: 'Déconnexion',
+    progressoSync: 'Progression synchronisée',
+    somOn: 'Son ON',
+    somOff: 'Son OFF',
+    treinoOff: 'Entraînement : OFF',
+    treinoOn: 'Entraînement : ON',
+    abrirEditor: 'Ouvrir éditeur',
+    voltarPainel: '← Retour au tableau'
+  },
+  'de-DE': {
+    tutorBadge: 'KI-TUTOR · LIVE',
+    tutorNome: 'Eulen-Mentor',
+    boasVindas: 'Ich begleite dich auf dem Pfad. Wähle eine Schnellaktion oder frag nach deiner Logik.',
+    explicarFase: '✨ Erklären',
+    cacarBug: '🐛 Bugs finden',
+    gerarFases: '⚡ +4 KI-Lektionen',
+    aGerar: '⏳ Erstelle...',
+    aPensar: 'Analysiere Pfad und Code...',
+    placeholderTutor: 'Frag den Tutor...',
+    enviar: 'Senden',
+    vozOn: '🔊 Stimme AN',
+    vozOff: '🔇 Stimme AUS',
+    repetirVoz: '↻ Wiederholen',
+    promptExplicar: 'Erkläre diese Lektion in 3 einfachen Punkten.',
+    promptBug: 'Welche typischen Fehler soll ich hier vermeiden?',
+    proxPasso: 'Nächster Schritt',
+    navInicio: 'Start',
+    navCursos: 'Meine Kurse',
+    navTrilho: 'Spielpfad',
+    navComunidades: 'Communitys',
+    navConquistas: 'Erfolge',
+    sair: 'Abmelden',
+    progressoSync: 'Fortschritt synchronisiert',
+    somOn: 'Ton AN',
+    somOff: 'Ton AUS',
+    treinoOff: 'Training: AUS',
+    treinoOn: 'Training: AN',
+    abrirEditor: 'Editor öffnen',
+    voltarPainel: '← Zurück zur Übersicht'
+  },
+  'it-IT': {
+    tutorBadge: 'TUTOR IA · LIVE',
+    tutorNome: 'Gufo Mentore',
+    boasVindas: 'Sono al tuo fianco nel percorso. Tocca un’azione rapida o chiedi aiuto sulla logica.',
+    explicarFase: '✨ Spiega fase',
+    cacarBug: '🐛 Caccia bug',
+    gerarFases: '⚡ +4 Fasi IA',
+    aGerar: '⏳ Generazione...',
+    aPensar: 'Analisi di percorso e codice...',
+    placeholderTutor: 'Chiedi al tutor...',
+    enviar: 'Invia',
+    vozOn: '🔊 Voce ON',
+    vozOff: '🔇 Voce OFF',
+    repetirVoz: '↻ Ripeti',
+    promptExplicar: 'Spiega questa fase in 3 punti semplici.',
+    promptBug: 'Quali errori comuni devo evitare qui?',
+    proxPasso: 'Prossimo passo',
+    navInicio: 'Home',
+    navCursos: 'I miei corsi',
+    navTrilho: 'Percorso gioco',
+    navComunidades: 'Community',
+    navConquistas: 'Traguardi',
+    sair: 'Esci',
+    progressoSync: 'Progressi sincronizzati',
+    somOn: 'Audio ON',
+    somOff: 'Audio OFF',
+    treinoOff: 'Allenamento: OFF',
+    treinoOn: 'Allenamento: ON',
+    abrirEditor: 'Apri editor',
+    voltarPainel: '← Torna alla dashboard'
+  },
+  'ru-RU': {
+    tutorBadge: 'ИИ-НАСТАВНИК · ОНЛАЙН',
+    tutorNome: 'Сова-Ментор',
+    boasVindas: 'Я рядом на пути. Выбери быстрое действие или спроси о логике кода.',
+    explicarFase: '✨ Объяснить',
+    cacarBug: '🐛 Найти баг',
+    gerarFases: '⚡ +4 Урока ИИ',
+    aGerar: '⏳ Создаю...',
+    aPensar: 'Анализирую путь и код...',
+    placeholderTutor: 'Спроси наставника...',
+    enviar: 'Отправить',
+    vozOn: '🔊 Голос ВКЛ',
+    vozOff: '🔇 Голос ВЫКЛ',
+    repetirVoz: '↻ Повтор',
+    promptExplicar: 'Объясни этот урок в 3 простых пунктах.',
+    promptBug: 'Каких частых ошибок здесь избегать?',
+    proxPasso: 'Следующий шаг',
+    navInicio: 'Главная',
+    navCursos: 'Мои курсы',
+    navTrilho: 'Игровой путь',
+    navComunidades: 'Сообщества',
+    navConquistas: 'Достижения',
+    sair: 'Выйти',
+    progressoSync: 'Прогресс синхронизирован',
+    somOn: 'Звук ВКЛ',
+    somOff: 'Звук ВЫКЛ',
+    treinoOff: 'Тренировка: ВЫКЛ',
+    treinoOn: 'Тренировка: ВКЛ',
+    abrirEditor: 'Открыть редактор',
+    voltarPainel: '← Назад на панель'
+  },
+  'ja-JP': {
+    tutorBadge: 'AIチューター · ライブ',
+    tutorNome: 'メンターフクロウ',
+    boasVindas: 'ルート上で一緒に進みます。クイック操作を押すか、ロジックの質問をしてください。',
+    explicarFase: '✨ 解説する',
+    cacarBug: '🐛 バグ探し',
+    gerarFases: '⚡ AI +4レッスン',
+    aGerar: '⏳ 生成中...',
+    aPensar: 'ルートとコードを解析中...',
+    placeholderTutor: 'チューターに質問...',
+    enviar: '送信',
+    vozOn: '🔊 音声 ON',
+    vozOff: '🔇 音声 OFF',
+    repetirVoz: '↻ 再生',
+    promptExplicar: 'このレッスンを3つの簡単なポイントで説明して。',
+    promptBug: 'ここで避けるべきよくあるミスは？',
+    proxPasso: '次のステップ',
+    navInicio: 'ホーム',
+    navCursos: 'マイコース',
+    navTrilho: 'ゲームパス',
+    navComunidades: 'コミュニティ',
+    navConquistas: '実績',
+    sair: 'ログアウト',
+    progressoSync: '進行状況を同期済み',
+    somOn: 'サウンド ON',
+    somOff: 'サウンド OFF',
+    treinoOff: '練習: OFF',
+    treinoOn: '練習: ON',
+    abrirEditor: 'エディタを開く',
+    voltarPainel: '← ダッシュボードへ'
+  },
+  'ko-KR': {
+    tutorBadge: 'AI 튜터 · 라이브',
+    tutorNome: '멘토 부엉이',
+    boasVindas: '학습 경로에서 함께할게요. 빠른 작업을 누르거나 코드 질문을 남겨보세요.',
+    explicarFase: '✨ 설명 보기',
+    cacarBug: '🐛 버그 찾기',
+    gerarFases: '⚡ AI +4레슨',
+    aGerar: '⏳ 생성 중...',
+    aPensar: '경로와 코드를 분석 중...',
+    placeholderTutor: '튜터에게 질문...',
+    enviar: '전송',
+    vozOn: '🔊 음성 ON',
+    vozOff: '🔇 음성 OFF',
+    repetirVoz: '↻ 다시 듣기',
+    promptExplicar: '이 레슨을 3가지 쉬운 포인트로 설명해줘.',
+    promptBug: '여기서 피해야 할 흔한 실수는 무엇인가요?',
+    proxPasso: '다음 단계',
+    navInicio: '홈',
+    navCursos: '내 코스',
+    navTrilho: '게임 경로',
+    navComunidades: '커뮤니티',
+    navConquistas: '업적',
+    sair: '로그아웃',
+    progressoSync: '진행률 동기화됨',
+    somOn: '사운드 ON',
+    somOff: '사운드 OFF',
+    treinoOff: '연습: OFF',
+    treinoOn: '연습: ON',
+    abrirEditor: '에디터 열기',
+    voltarPainel: '← 대시보드로'
+  },
+  'ar-SA': {
+    tutorBadge: 'معلم ذكاء اصطناعي · مباشر',
+    tutorNome: 'البومة المرشدة',
+    boasVindas: 'أنا بجانبك في المسار. اختر إجراءً سريعاً أو اسأل عن منطق الكود.',
+    explicarFase: '✨ شرح الدرس',
+    cacarBug: '🐛 كشف الأخطاء',
+    gerarFases: '⚡ +4 دروس AI',
+    aGerar: '⏳ جارٍ الإنشاء...',
+    aPensar: 'جارٍ تحليل المسار والكود...',
+    placeholderTutor: 'اسأل المعلم...',
+    enviar: 'إرسال',
+    vozOn: '🔊 الصوت يعمل',
+    vozOff: '🔇 الصوت متوقف',
+    repetirVoz: '↻ إعادة',
+    promptExplicar: 'اشرح هذا الدرس في 3 نقاط بسيطة.',
+    promptBug: 'ما الأخطاء الشائعة التي يجب تجنبها هنا؟',
+    proxPasso: 'الخطوة التالية',
+    navInicio: 'الرئيسية',
+    navCursos: 'دوراتي',
+    navTrilho: 'مسار اللعب',
+    navComunidades: 'المجتمعات',
+    navConquistas: 'الإنجازات',
+    sair: 'تسجيل الخروج',
+    progressoSync: 'تمت مزامنة التقدم',
+    somOn: 'الصوت ON',
+    somOff: 'الصوت OFF',
+    treinoOff: 'التدريب: OFF',
+    treinoOn: 'التدريب: ON',
+    abrirEditor: 'فتح المحرر',
+    voltarPainel: '← العودة للوحة'
+  }
+}
+
+export function t(idioma, chave) {
+  const dict = TRADUCOES[idioma] || TRADUCOES['pt-PT']
+  return dict[chave] ?? TRADUCOES['pt-PT'][chave] ?? chave
+}
+
+export function obterDirecaoIdioma(idioma) {
+  return IDIOMAS_10.find((i) => i.codigo === idioma)?.dir || 'ltr'
+}
+
+export function pararFalaMascote() {
+  try {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+  } catch {}
+}
+
+function escolherVoz(idioma) {
+  try {
+    const voices = window.speechSynthesis?.getVoices?.() || []
+    if (!voices.length) return null
+    const langPrefix = String(idioma || 'pt-PT').split('-')[0].toLowerCase()
+    return (
+      voices.find((v) => v.lang?.toLowerCase() === idioma.toLowerCase()) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith(langPrefix)) ||
+      null
+    )
+  } catch {
+    return null
+  }
+}
+
+export function falarMascote(texto, { idioma = 'pt-PT', vozAtiva = true, onStart, onEnd } = {}) {
+  const limpo = String(texto || '').replace(/[*#`]/g, '').trim()
+  if (!vozAtiva || !limpo) return
+
+  try {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    window.speechSynthesis.cancel()
+
+    const utter = new SpeechSynthesisUtterance(limpo.slice(0, 420))
+    utter.lang = idioma
+    utter.rate = 1.02
+    utter.pitch = 1.08
+
+    const voz = escolherVoz(idioma)
+    if (voz) utter.voice = voz
+
+    utter.onstart = () => onStart?.()
+    utter.onend = () => onEnd?.()
+    utter.onerror = () => onEnd?.()
+
+    window.speechSynthesis.speak(utter)
+  } catch {
+    onEnd?.()
+  }
+}
+
+let audioCtx = null
+
+function getAudioContext() {
+  if (typeof window === 'undefined') return null
+  const Ctx = window.AudioContext || window.webkitAudioContext
+  if (!Ctx) return null
+  if (!audioCtx) audioCtx = new Ctx()
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {})
+  }
+  return audioCtx
+}
+
+export function tocarSomJogo(tipo = 'clique', somAtivo = true) {
+  if (!somAtivo) return
+  const ctx = getAudioContext()
+  if (!ctx) return
+
+  const agora = ctx.currentTime
+  const notas = {
+    clique: [{ f: 520, d: 0.05, t: 'sine' }],
+    acerto: [
+      { f: 587.33, d: 0.09, t: 'triangle', delay: 0 },
+      { f: 880, d: 0.14, t: 'triangle', delay: 0.08 }
+    ],
+    xp: [
+      { f: 659.25, d: 0.08, t: 'sine', delay: 0 },
+      { f: 783.99, d: 0.08, t: 'sine', delay: 0.07 },
+      { f: 1046.5, d: 0.18, t: 'sine', delay: 0.14 }
+    ],
+    erro: [
+      { f: 240, d: 0.13, t: 'sawtooth', delay: 0 },
+      { f: 175, d: 0.18, t: 'sawtooth', delay: 0.11 }
+    ],
+    vitoria: [
+      { f: 523.25, d: 0.1, t: 'triangle', delay: 0 },
+      { f: 659.25, d: 0.1, t: 'triangle', delay: 0.1 },
+      { f: 783.99, d: 0.1, t: 'triangle', delay: 0.2 },
+      { f: 1046.5, d: 0.28, t: 'triangle', delay: 0.3 }
+    ],
+    aviso: [{ f: 440, d: 0.12, t: 'square', delay: 0 }]
+  }
+
+  const seq = notas[tipo] || notas.clique
+  for (const n of seq) {
+    const osc = ctx.createOscillator()
+    const gain = ctx.createGain()
+    osc.type = n.t
+    osc.frequency.setValueAtTime(n.f, agora + (n.delay || 0))
+
+    gain.gain.setValueAtTime(0.0001, agora + (n.delay || 0))
+    gain.gain.exponentialRampToValueAtTime(0.08, agora + (n.delay || 0) + 0.015)
+    gain.gain.exponentialRampToValueAtTime(0.0001, agora + (n.delay || 0) + n.d)
+
+    osc.connect(gain)
+    gain.connect(ctx.destination)
+    osc.start(agora + (n.delay || 0))
+    osc.stop(agora + (n.delay || 0) + n.d + 0.02)
+  }
+}

@@ -1,45 +1,31 @@
-DUOCODE — VERSÃO LOCAL EXPANDIDA v1.3
-=================================
-Criadores: Helton Gustavo e Osvaldo Da Cruz
+# DuoCode
 
-O QUE ESTA VERSÃO TEM
-- React + Vite com estrutura dividida em módulos.
-- Nove cursos: HTML, CSS, JavaScript, Python, Lógica de programação, PHP, C#, C++ e React.
-- Editor de código livre e independente por curso, com modelos iniciais.
-- Guardar automaticamente o código no dispositivo.
-- Base de dados local em JSON (texto) dentro do armazenamento local do navegador. Não usa MySQL, PHP, servidor ou Internet para guardar o progresso.
-- Exportação de uma cópia da base local para ficheiro .txt e possibilidade de importar uma cópia através do módulo de backup.
-- Mascote com movimentos CSS contínuos; respeita a configuração do sistema para reduzir animações.
+Plataforma interativa de aprendizagem de programação em formato de jogo, com trilhos de cursos, editor livre, comunidades, painel de IA com mascote tutor, suporte a **10 línguas**, voz da mascote e efeitos sonoros.
 
-REQUISITOS
-- Node.js instalado (inclui npm).
-- Internet apenas na primeira instalação das dependências npm; depois, o desenvolvimento local pode correr sem Internet, desde que as dependências estejam instaladas.
+## Funcionalidades principais
 
-COMO INICIAR
-1. Extrai o ZIP para uma pasta.
-2. Abre a pasta DuoCode.
-3. Na barra de endereço do Explorador de Ficheiros escreve cmd e carrega Enter.
-4. Executa: npm install
-5. Depois executa: npm run dev
-6. Abre o endereço indicado no terminal (normalmente http://localhost:5173).
+* **Trilho de jogo e sessões:** fases progressivas, corações/vidas, modo de treino, revisão de erros e sincronização de progresso.
+* **Tutor IA com mascote (`TutorMascoteIa`):** painel lateral interativo ao lado do trilho, explicação de fases, deteção de bugs e geração automática de aulas em cache local com fallback para `duocode-api`.
+* **10 línguas, voz e áudio:** tradução da interface e direção `RTL` para árabe (`pt-PT`, `en-US`, `es-ES`, `fr-FR`, `de-DE`, `it-IT`, `ru-RU`, `ja-JP`, `ko-KR`, `ar-SA`), síntese de voz (`speechSynthesis`) e efeitos sonoros via Web Audio API.
+* **Comunidades & Grupos:** criação de grupos, troca de mensagens e partilha de projetos com autenticação.
+* **Editor livre:** laboratório de código com execução/teste, avaliação por IA e exportação/importação de cópia local `.txt`.
 
-BASE DE DADOS LOCAL
-A aplicação usa localStorage para guardar um documento JSON de texto no perfil do navegador. Não é um ficheiro .txt que o navegador possa reescrever livremente no disco; por segurança, o utilizador pode exportar uma cópia .txt quando quiser. Os dados ficam no mesmo navegador e dispositivo e podem desaparecer se os dados do site forem limpos. Faz cópias de segurança regularmente.
+## Estrutura do projeto (`src/`)
 
-EDITOR E EXECUÇÃO
-Cada curso tem um editor independente e guarda o seu próprio código. A versão local permite testar JavaScript no navegador. Os editores de PHP, C#, C++, Python e React aceitam e guardam código, mas a execução real depende do respectivo runtime/compilador ou de uma ferramenta própria. Não se envia código para um servidor externo.
+* `App.jsx` — navegação, estado global, autenticação, áudio/idioma e integração do trilho.
+* `componentes/TutorMascoteIa.jsx` — painel lateral do tutor com a mascote.
+* `servicos/conteudoIa.js` — comunicação com `/api/ai/pack` e `/api/ai/grade`, cache e fallback local.
+* `servicos/idiomaAudio.js` — dicionário de 10 línguas, voz da mascote e sons do jogo.
+* `servicos/repositorioDados.js` — persistência local e sincronização de sessão/progresso.
+* `estilos/tutor-ia.css` — layout responsivo e estilos do painel tutor.
 
-ESTRUTURA PRINCIPAL
-- src/App.jsx: interface e navegação.
-- src/componentes/: componentes reutilizáveis, incluindo a mascote.
-- src/database/localDatabase.js: armazenamento local JSON e migração.
-- src/dados/cursos.js: catálogo e modelos de código.
-- src/dados/licoes.js: conteúdo inicial das lições por curso.
-- src/logica/editor.js: operações de edição, gravação e teste de JavaScript.
-- src/servicos/backup.js: exportação/importação de cópias locais.
-- src/estilos/global.css e animacoes.css: design e animações.
+## Variáveis de ambiente
 
-LIMITAÇÕES IMPORTANTES
-- Esta versão não tem sincronização entre dispositivos nem base de dados online.
-- A conta de demonstração não deve ser usada com palavras-passe reais.
-- A execução de código de outras linguagens não é feita automaticamente pelo browser.
+* `VITE_API_URL` — URL base da API (ex.: `https://duocode-api.onrender.com`).
+
+## Desenvolvimento e deploy
+
+```bash
+npm install
+npm run dev
+npm run build
