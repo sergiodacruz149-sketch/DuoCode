@@ -1,0 +1,9 @@
+﻿{
+  "appId": "com.duocode.app",
+  "appName": "DuoCode",
+  "webDir": "dist",
+  "server": {
+    "url": "https://duo-code-liard.vercel.app",
+    "cleartext": false
+  }
+}
