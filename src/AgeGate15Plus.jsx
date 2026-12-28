@@ -1,12 +1,17 @@
 ﻿import { useState } from "react";
 
 export function AgeGate15Plus({ onConfirm }) {
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmed, setConfirmed] = useState(() => {
+    try { return localStorage.getItem("duocode_age_15_ok") === "1"; } catch { return false; }
+  });
 
   const handleConfirm = () => {
     setConfirmed(true);
+    try { localStorage.setItem("duocode_age_15_ok", "1"); } catch {}
     onConfirm?.(true);
   };
+
+  if (confirmed) return null;
 
   return (
     <section className="max-w-md mx-auto p-6 rounded-xl border bg-white text-slate-900 space-y-4">
@@ -21,9 +26,6 @@ export function AgeGate15Plus({ onConfirm }) {
       >
         Confirmo que tenho 15 anos ou mais
       </button>
-      {confirmed && (
-        <p className="text-sm text-emerald-700">Idade confirmada (15+).</p>
-      )}
     </section>
   );
 }
