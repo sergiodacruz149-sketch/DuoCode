@@ -585,19 +585,19 @@ function App() {
                   }}
                 >
                   <span style={{ color: regrasSenha.tamanho ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.tamanho ? 'âœ“' : 'â—‹'} 8+
+                    {regrasSenha.tamanho ? '✓' : '○'} 8+
                   </span>
-                  <span style={{ color: regrasSenha.maiuscula ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.maiuscula ? 'âœ“' : 'â—‹'} A-Z
+                  <span style={{ color: regrasSenha.maiuscula ? '✓' : '○' }}>
+                    {regrasSenha.maiuscula ? '✓' : '○'} A-Z
                   </span>
-                  <span style={{ color: regrasSenha.minuscula ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.minuscula ? 'âœ“' : 'â—‹'} a-z
+                  <span style={{ color: regrasSenha.minuscula ? '✓' : '○' }}>
+                    {regrasSenha.minuscula ? '✓' : '○'} a-z
                   </span>
-                  <span style={{ color: regrasSenha.numero ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.numero ? 'âœ“' : 'â—‹'} 0-9
+                  <span style={{ color: regrasSenha.numero ? '✓' : '○' }}>
+                    {regrasSenha.numero ? '✓' : '○'} 0-9
                   </span>
-                  <span style={{ color: regrasSenha.simbolo ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.simbolo ? 'âœ“' : 'â—‹'} !@#$
+                  <span style={{ color: regrasSenha.simbolo ? '✓' : '○' }}>
+                    {regrasSenha.simbolo ? '✓' : '○'} !@#$
                   </span>
                 </div>
 
