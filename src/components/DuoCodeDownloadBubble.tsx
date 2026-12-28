@@ -84,44 +84,51 @@ function isStandaloneApp(): boolean {
   return false;
 }
 
-const bubbleStyle: React.CSSProperties = {
+const backdropStyle: React.CSSProperties = {
   position: "fixed",
-  right: 18,
-  bottom: 18,
+  inset: 0,
   zIndex: 9999,
-  width: 318,
-  maxWidth: "calc(100vw - 36px)",
-  borderRadius: 20,
-  border: "1px solid rgba(125, 211, 252, 0.35)",
-  background: "linear-gradient(160deg, rgba(7, 25, 65, 0.97), rgba(10, 42, 94, 0.96))",
-  color: "#f8fafc",
-  boxShadow: "0 20px 50px rgba(2, 10, 32, 0.65)",
-  backdropFilter: "blur(12px)",
-  padding: 16,
+  background: "rgba(2, 6, 23, 0.72)",
+  backdropFilter: "blur(6px)",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  padding: 18,
   fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
 };
 
+const adCardStyle: React.CSSProperties = {
+  width: "100%",
+  maxWidth: 430,
+  borderRadius: 24,
+  border: "1px solid rgba(125, 211, 252, 0.42)",
+  background: "linear-gradient(160deg, rgba(7, 25, 65, 0.98), rgba(10, 42, 94, 0.98))",
+  color: "#f8fafc",
+  boxShadow: "0 28px 80px rgba(2, 10, 32, 0.78)",
+  padding: 22,
+};
+
 const logoStyle: React.CSSProperties = {
-  width: 42,
-  height: 42,
-  minWidth: 42,
-  maxWidth: 42,
-  minHeight: 42,
-  maxHeight: 42,
-  borderRadius: 12,
+  width: 52,
+  height: 52,
+  minWidth: 52,
+  maxWidth: 52,
+  minHeight: 52,
+  maxHeight: 52,
+  borderRadius: 15,
   objectFit: "cover",
-  border: "1px solid rgba(255, 255, 255, 0.2)",
+  border: "1px solid rgba(255, 255, 255, 0.22)",
   display: "block",
 };
 
 const closeBtnStyle: React.CSSProperties = {
-  width: 30,
-  height: 30,
-  borderRadius: 10,
-  border: "1px solid rgba(255, 255, 255, 0.14)",
-  background: "rgba(255, 255, 255, 0.08)",
-  color: "#e2e8f0",
-  fontSize: 15,
+  width: 34,
+  height: 34,
+  borderRadius: 11,
+  border: "1px solid rgba(255, 255, 255, 0.16)",
+  background: "rgba(255, 255, 255, 0.09)",
+  color: "#f8fafc",
+  fontSize: 16,
   fontWeight: 700,
   cursor: "pointer",
   display: "inline-flex",
@@ -132,7 +139,7 @@ const closeBtnStyle: React.CSSProperties = {
 
 export function DuoCodeDownloadBubble() {
   const [hidden, setHidden] = useState(true);
-  const [bubbleOpen, setBubbleOpen] = useState(true);
+  const [adOpen, setAdOpen] = useState(true);
   const [selected, setSelected] = useState<DownloadTarget | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [startedDownload, setStartedDownload] = useState(false);
@@ -141,7 +148,7 @@ export function DuoCodeDownloadBubble() {
     setHidden(isStandaloneApp());
   }, []);
 
-  if (hidden || !bubbleOpen) return null;
+  if (hidden || !adOpen) return null;
 
   const openModal = (target: DownloadTarget) => {
     setSelected(target);
@@ -163,116 +170,139 @@ export function DuoCodeDownloadBubble() {
 
   return (
     <>
-      <aside style={bubbleStyle} aria-label="Baixar DuoCode">
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-            <img src="/logo-duocode.png" alt="DuoCode" style={logoStyle} />
-            <div style={{ minWidth: 0 }}>
-              <span
-                style={{
-                  display: "inline-block",
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                  color: "#7dd3fc",
-                  background: "rgba(14, 165, 233, 0.18)",
-                  padding: "2px 8px",
-                  borderRadius: 999,
-                }}
-              >
-                Jogo de Pseudocódigo
-              </span>
-              <div style={{ fontSize: 15, fontWeight: 800, marginTop: 3, lineHeight: 1.2 }}>
-                Baixar DuoCode
+      {!selected && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Anúncio DuoCode"
+          style={backdropStyle}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAdOpen(false);
+          }}
+        >
+          <aside style={adCardStyle}>
+            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                <img src="/logo-duocode.png" alt="DuoCode" style={logoStyle} />
+                <div style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: "inline-block",
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      letterSpacing: "0.07em",
+                      textTransform: "uppercase",
+                      color: "#7dd3fc",
+                      background: "rgba(14, 165, 233, 0.2)",
+                      padding: "3px 9px",
+                      borderRadius: 999,
+                    }}
+                  >
+                    Destaque · Jogo de Pseudocódigo
+                  </span>
+                  <div style={{ fontSize: 19, fontWeight: 800, marginTop: 4, lineHeight: 1.15 }}>
+                    Leva o DuoCode contigo
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            aria-label="Fechar balão de download"
-            onClick={() => setBubbleOpen(false)}
-            style={closeBtnStyle}
-          >
-            ✕
-          </button>
-        </div>
-
-        <p style={{ margin: "10px 0 12px", fontSize: 12, lineHeight: 1.45, color: "#cbd5e1" }}>
-          Escolhe a tua plataforma para ver os detalhes antes de iniciar o download direto.
-        </p>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          {(["apk", "exe", "ipa"] as PlatformKey[]).map((key) => {
-            const item = DOWNLOAD_TARGETS[key];
-            const isApk = key === "apk";
-            const isExe = key === "exe";
-            return (
               <button
-                key={key}
                 type="button"
-                onClick={() => openModal(item)}
+                aria-label="Fechar anúncio"
+                onClick={() => setAdOpen(false)}
+                style={closeBtnStyle}
+              >
+                ✕
+              </button>
+            </div>
+
+            <p style={{ margin: "14px 0 16px", fontSize: 13.5, lineHeight: 1.55, color: "#cbd5e1" }}>
+              Escolhe a tua plataforma para rever os avisos e iniciar o download direto antes de continuares.
+            </p>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {(["apk", "exe", "ipa"] as PlatformKey[]).map((key) => {
+                const item = DOWNLOAD_TARGETS[key];
+                const isApk = key === "apk";
+                const isExe = key === "exe";
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => openModal(item)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "12px 14px",
+                      borderRadius: 14,
+                      border: isApk
+                        ? "1px solid rgba(52, 211, 153, 0.5)"
+                        : isExe
+                          ? "1px solid rgba(56, 189, 248, 0.5)"
+                          : "1px solid rgba(255, 255, 255, 0.14)",
+                      background: isApk
+                        ? "rgba(16, 185, 129, 0.2)"
+                        : isExe
+                          ? "rgba(14, 165, 233, 0.2)"
+                          : "rgba(255, 255, 255, 0.06)",
+                      color: item.disabled ? "#94a3b8" : "#f8fafc",
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      textAlign: "left",
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    <span style={{ fontSize: 12, opacity: 0.92 }}>
+                      {item.disabled ? "Em breve" : "Ver info →"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+              <button
+                type="button"
+                onClick={() => setAdOpen(false)}
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "9px 12px",
-                  borderRadius: 12,
-                  border: isApk
-                    ? "1px solid rgba(52, 211, 153, 0.45)"
-                    : isExe
-                      ? "1px solid rgba(56, 189, 248, 0.45)"
-                      : "1px solid rgba(255, 255, 255, 0.14)",
-                  background: isApk
-                    ? "rgba(16, 185, 129, 0.18)"
-                    : isExe
-                      ? "rgba(14, 165, 233, 0.18)"
-                      : "rgba(255, 255, 255, 0.06)",
-                  color: item.disabled ? "#94a3b8" : "#f8fafc",
+                  border: "none",
+                  background: "transparent",
+                  color: "#94a3b8",
                   fontSize: 12.5,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: "pointer",
-                  textAlign: "left",
+                  padding: "4px 6px",
                 }}
               >
-                <span>{item.label}</span>
-                <span style={{ fontSize: 11, opacity: 0.9 }}>
-                  {item.disabled ? "Em breve" : "Ver info →"}
-                </span>
+                Continuar no navegador
               </button>
-            );
-          })}
+            </div>
+          </aside>
         </div>
-      </aside>
+      )}
 
       {selected && (
         <div
           role="dialog"
           aria-modal="true"
           style={{
-            position: "fixed",
-            inset: 0,
+            ...backdropStyle,
             zIndex: 10000,
-            background: "rgba(2, 6, 23, 0.78)",
-            backdropFilter: "blur(6px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-            fontFamily: "system-ui, -apple-system, Segoe UI, Roboto, sans-serif",
+            background: "rgba(2, 6, 23, 0.82)",
           }}
         >
           <div
             style={{
               width: "100%",
               maxWidth: 440,
-              borderRadius: 20,
-              border: "1px solid rgba(125, 211, 252, 0.35)",
+              borderRadius: 22,
+              border: "1px solid rgba(125, 211, 252, 0.38)",
               background: "#071941",
               color: "#f8fafc",
-              padding: 20,
-              boxShadow: "0 24px 64px rgba(0, 0, 0, 0.65)",
+              padding: 22,
+              boxShadow: "0 24px 64px rgba(0, 0, 0, 0.7)",
             }}
           >
             <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12 }}>
