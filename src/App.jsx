@@ -4,6 +4,7 @@ import './estilos/global.css'
 import './estilos/animacoes.css'
 import './estilos/duocode-jogo.css'
 import './estilos/duocode-mascote.css'
+import './estilos/tutor-ia.css'
 import { cursos } from './dados/cursos.js'
 import { obterLicoes } from './dados/licoes.js'
 import { localDatabase } from './database/localDatabase.js'
@@ -24,6 +25,7 @@ import { OwlMascot } from './componentes/OwlMascot.jsx'
 import TrilhoCurso from './componentes/TrilhoCurso.jsx'
 import SessaoJogo from './componentes/SessaoJogo.jsx'
 import Comunidades from './componentes/Comunidades.jsx'
+import TutorMascoteIa from './componentes/TutorMascoteIa.jsx'
 
 function readJson(key, fallback) {
   try {
@@ -919,63 +921,78 @@ function App() {
               </span>
             </div>
 
-            {licaoEmJogo ? (
-              <SessaoJogo
-                cursoId={curso.id}
-                cursoNome={curso.nome}
-                licao={licaoEmJogo}
-                estadoJogo={estadoJogo}
-                errosAnteriores={modoRevisao ? filaErros : filaErros.slice(0, 1)}
-                onPerderVida={handlePerderVida}
-                onRegistarErro={(q) => setFilaErros(registarErroQuestao(curso.id, q))}
-                onRemoverErro={(id) => setFilaErros(removerErroQuestao(curso.id, id))}
-                onConcluirSessao={handleConcluirSessao}
-                onSair={() => {
-                  setLicaoEmJogo(null)
-                  setModoRevisao(false)
-                }}
+            <div className="duo-tutor-layout">
+              <div>
+                {licaoEmJogo ? (
+                  <SessaoJogo
+                    cursoId={curso.id}
+                    cursoNome={curso.nome}
+                    licao={licaoEmJogo}
+                    estadoJogo={estadoJogo}
+                    errosAnteriores={modoRevisao ? filaErros : filaErros.slice(0, 1)}
+                    onPerderVida={handlePerderVida}
+                    onRegistarErro={(q) => setFilaErros(registarErroQuestao(curso.id, q))}
+                    onRemoverErro={(id) => setFilaErros(removerErroQuestao(curso.id, id))}
+                    onConcluirSessao={handleConcluirSessao}
+                    onSair={() => {
+                      setLicaoEmJogo(null)
+                      setModoRevisao(false)
+                    }}
+                  />
+                ) : (
+                  <TrilhoCurso
+                    cursoNome={curso.nome}
+                    licoes={aulas}
+                    estadoJogo={estadoJogo}
+                    errosCount={filaErros.length}
+                    gerandoIa={carregandoIa}
+                    avisoIa={statusIa}
+                    onIniciarLicao={(licao, idx) => {
+                      setAulaIndex(idx)
+                      setModoRevisao(false)
+                      setLicaoEmJogo(licao)
+                      triggerMascot('determined', 2500)
+                    }}
+                    onRevisarErros={() => {
+                      setModoRevisao(true)
+                      setLicaoEmJogo(
+                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão de erros', xp: 20 }
+                      )
+                    }}
+                    onGerarIa={gerarMaisAulasIa}
+                    onToggleTreino={() =>
+                      atualizarEstadoJogo((prev) => ({
+                        ...prev,
+                        modoTreinoSemVidas: !prev.modoTreinoSemVidas
+                      }))
+                    }
+                    onToggleSom={() =>
+                      atualizarEstadoJogo((prev) => ({
+                        ...prev,
+                        somAtivo: prev.somAtivo === false ? true : false
+                      }))
+                    }
+                    onAbrirEditor={() => {
+                      setPagina('editor')
+                      setSaida('')
+                      setExecutado(false)
+                      triggerMascot('coding', 0)
+                    }}
+                  />
+                )}
+              </div>
+
+              <TutorMascoteIa
+                curso={curso}
+                aulaAtual={licaoEmJogo || aulaAtual}
+                codigoAtual={codigo[curso.id] || ''}
+                estadoMascote={mascotState}
+                statusIa={statusIa}
+                carregandoIa={carregandoIa}
+                onGerarAulas={gerarMaisAulasIa}
+                onEstadoMascoteChange={triggerMascot}
               />
-            ) : (
-              <TrilhoCurso
-                cursoNome={curso.nome}
-                licoes={aulas}
-                estadoJogo={estadoJogo}
-                errosCount={filaErros.length}
-                gerandoIa={carregandoIa}
-                avisoIa={statusIa}
-                onIniciarLicao={(licao, idx) => {
-                  setAulaIndex(idx)
-                  setModoRevisao(false)
-                  setLicaoEmJogo(licao)
-                  triggerMascot('determined', 2500)
-                }}
-                onRevisarErros={() => {
-                  setModoRevisao(true)
-                  setLicaoEmJogo(
-                    aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão de erros', xp: 20 }
-                  )
-                }}
-                onGerarIa={gerarMaisAulasIa}
-                onToggleTreino={() =>
-                  atualizarEstadoJogo((prev) => ({
-                    ...prev,
-                    modoTreinoSemVidas: !prev.modoTreinoSemVidas
-                  }))
-                }
-                onToggleSom={() =>
-                  atualizarEstadoJogo((prev) => ({
-                    ...prev,
-                    somAtivo: prev.somAtivo === false ? true : false
-                  }))
-                }
-                onAbrirEditor={() => {
-                  setPagina('editor')
-                  setSaida('')
-                  setExecutado(false)
-                  triggerMascot('coding', 0)
-                }}
-              />
-            )}
+            </div>
           </div>
         )}
 
