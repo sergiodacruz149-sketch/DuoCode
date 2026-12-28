@@ -1,0 +1,14 @@
+{
+  "name": "duocode-desktop",
+  "version": "1.0.0",
+  "description": "DuoCode para Windows",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:exe": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  }
+}
