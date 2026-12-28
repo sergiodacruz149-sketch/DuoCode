@@ -1,3 +1,4 @@
+﻿import { DuoCodeDownloadBubble } from "./components/DuoCodeDownloadBubble";
 import { useEffect, useRef, useState } from 'react'
 import { getLogado, setLogado, logout, buscarUsuario, salvarUsuario } from './database/db.js'
 import './estilos/global.css'
@@ -119,7 +120,7 @@ function App() {
 
   const extrasIa = (pacote?.licoes || []).filter((l) => l.origem === 'ia')
   const aulas = obterLicoes(curso.id, extrasIa)
-  const aulaAtual = aulas[aulaIndex] || aulas[0] || { titulo: 'Lição', tipo: 'Teoria', texto: '', xp: 10 }
+  const aulaAtual = aulas[aulaIndex] || aulas[0] || { titulo: 'LiÃ§Ã£o', tipo: 'Teoria', texto: '', xp: 10 }
 
   useEffect(() => {
     localStorage.setItem('duocode_lang', idiomaApp)
@@ -275,7 +276,7 @@ function App() {
     const file = e.target.files?.[0]
     if (!file) return
     if (file.size > 1_500_000) {
-      setErro('Escolhe uma imagem até 1.5 MB para a foto de perfil.')
+      setErro('Escolhe uma imagem atÃ© 1.5 MB para a foto de perfil.')
       return
     }
     const reader = new FileReader()
@@ -298,7 +299,7 @@ function App() {
     }
 
     if (modoAuth === 'register' && !senhaForteOk) {
-      setErro('A senha precisa de 8+ caracteres, maiúscula, minúscula, número e símbolo.')
+      setErro('A senha precisa de 8+ caracteres, maiÃºscula, minÃºscula, nÃºmero e sÃ­mbolo.')
       tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 2500)
       return
@@ -320,7 +321,7 @@ function App() {
         })
         const data = await res.json().catch(() => ({}))
         if (!res.ok) {
-          setErro(data?.error || 'Não foi possível autenticar.')
+          setErro(data?.error || 'NÃ£o foi possÃ­vel autenticar.')
           tocarSomJogo('erro', somAtivo)
           triggerMascot('disappointed', 3000)
           setAAutenticar(false)
@@ -339,7 +340,7 @@ function App() {
         setAAutenticar(false)
         return
       } catch {
-        // Fallback para modo local se o servidor não estiver acessível
+        // Fallback para modo local se o servidor nÃ£o estiver acessÃ­vel
       }
       setAAutenticar(false)
     }
@@ -347,13 +348,13 @@ function App() {
     const existente = buscarUsuario(nomeLimpo)
     if (modoAuth === 'login') {
       if (!existente) {
-        setErro('Conta não encontrada. Muda para "Criar conta" para registares.')
+        setErro('Conta nÃ£o encontrada. Muda para "Criar conta" para registares.')
         tocarSomJogo('erro', somAtivo)
         triggerMascot('disappointed', 3000)
         return
       }
       if (existente.senha !== senha) {
-        setErro('Essa palavra-passe não corresponde a esta conta.')
+        setErro('Essa palavra-passe nÃ£o corresponde a esta conta.')
         tocarSomJogo('erro', somAtivo)
         triggerMascot('disappointed', 3000)
         return
@@ -366,7 +367,7 @@ function App() {
     }
 
     if (existente) {
-      setErro('Esse nome já está em uso. Muda para "Iniciar sessão".')
+      setErro('Esse nome jÃ¡ estÃ¡ em uso. Muda para "Iniciar sessÃ£o".')
       tocarSomJogo('aviso', somAtivo)
       triggerMascot('annoyed', 3000)
       return
@@ -429,7 +430,7 @@ function App() {
     triggerMascot('thinking', 1200)
 
     if (curso.id === 'js') {
-      const resultado = testarJavaScript(codigo[curso.id] || 'console.log("Olá, DuoCode!")')
+      const resultado = testarJavaScript(codigo[curso.id] || 'console.log("OlÃ¡, DuoCode!")')
       setSaida(resultado)
       const pareceErro = /erro|error|referenceerror|syntaxerror|typeerror/i.test(String(resultado))
       if (pareceErro) {
@@ -444,7 +445,7 @@ function App() {
     } else {
       tocarSomJogo('clique', somAtivo)
       setSaida(
-        'Código guardado localmente. Para executar ' +
+        'CÃ³digo guardado localmente. Para executar ' +
           curso.nome +
           ' usa "Avaliar com IA" ou o interpretador do ambiente.'
       )
@@ -548,7 +549,7 @@ function App() {
           <form onSubmit={entrar}>
             <label htmlFor="nome">{t(idiomaApp, 'lblNome')}</label>
             <div className="input-wrap">
-              <span>👤</span>
+              <span>ðŸ‘¤</span>
               <input
                 id="nome"
                 value={nome}
@@ -560,7 +561,7 @@ function App() {
 
             <label htmlFor="senha">{t(idiomaApp, 'lblSenha')}</label>
             <div className="input-wrap">
-              <span>🔒</span>
+              <span>ðŸ”’</span>
               <input
                 id="senha"
                 type={mostrarSenha ? "text" : "password"}
@@ -585,19 +586,19 @@ function App() {
                   }}
                 >
                   <span style={{ color: regrasSenha.tamanho ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.tamanho ? '✓' : '○'} 8+
+                    {regrasSenha.tamanho ? 'âœ“' : 'â—‹'} 8+
                   </span>
-                  <span style={{ color: regrasSenha.maiuscula ? '✓' : '○' }}>
-                    {regrasSenha.maiuscula ? '✓' : '○'} A-Z
+                  <span style={{ color: regrasSenha.maiuscula ? 'âœ“' : 'â—‹' }}>
+                    {regrasSenha.maiuscula ? 'âœ“' : 'â—‹'} A-Z
                   </span>
-                  <span style={{ color: regrasSenha.minuscula ? '✓' : '○' }}>
-                    {regrasSenha.minuscula ? '✓' : '○'} a-z
+                  <span style={{ color: regrasSenha.minuscula ? 'âœ“' : 'â—‹' }}>
+                    {regrasSenha.minuscula ? 'âœ“' : 'â—‹'} a-z
                   </span>
-                  <span style={{ color: regrasSenha.numero ? '✓' : '○' }}>
-                    {regrasSenha.numero ? '✓' : '○'} 0-9
+                  <span style={{ color: regrasSenha.numero ? 'âœ“' : 'â—‹' }}>
+                    {regrasSenha.numero ? 'âœ“' : 'â—‹'} 0-9
                   </span>
-                  <span style={{ color: regrasSenha.simbolo ? '✓' : '○' }}>
-                    {regrasSenha.simbolo ? '✓' : '○'} !@#$
+                  <span style={{ color: regrasSenha.simbolo ? 'âœ“' : 'â—‹' }}>
+                    {regrasSenha.simbolo ? 'âœ“' : 'â—‹'} !@#$
                   </span>
                 </div>
 
@@ -606,7 +607,7 @@ function App() {
                   {avatarUrl ? (
                     <img
                       src={avatarUrl}
-                      alt="Prévia do perfil"
+                      alt="PrÃ©via do perfil"
                       style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover' }}
                     />
                   ) : (
@@ -626,7 +627,7 @@ function App() {
                 : modoAuth === 'login'
                   ? t(idiomaApp, 'btnEntrar')
                   : t(idiomaApp, 'btnCriarConta')}{' '}
-              <span>→</span>
+              <span>â†’</span>
             </button>
           </form>
           <div className="local-note">
@@ -644,7 +645,7 @@ function App() {
         <div className="side-brand">
           <img src="/logo-duocode.png" alt="DuoCode" />
           <button className="close-menu" onClick={() => setMenu(false)}>
-            âœ•
+            Ã¢Å“â€¢
           </button>
         </div>
         <div className="side-label">MENU</div>
@@ -658,7 +659,7 @@ function App() {
               triggerMascot('idle', 0)
             }}
           >
-            <span>âŒ‚</span> {t(idiomaApp, 'navInicio')}
+            <span>Ã¢Å’â€š</span> {t(idiomaApp, 'navInicio')}
           </button>
           <button
             className={pagina === 'cursos' ? 'nav-item active' : 'nav-item'}
@@ -669,7 +670,7 @@ function App() {
               triggerMascot('curious', 2500)
             }}
           >
-            <span>â–¤</span> {t(idiomaApp, 'navCursos')}
+            <span>Ã¢â€“Â¤</span> {t(idiomaApp, 'navCursos')}
           </button>
           <button
             className={pagina === 'aula' ? 'nav-item active' : 'nav-item'}
@@ -680,7 +681,7 @@ function App() {
               triggerMascot('determined', 2500)
             }}
           >
-            <span>⚡</span> {t(idiomaApp, 'navTrilho')}
+            <span>âš¡</span> {t(idiomaApp, 'navTrilho')}
           </button>
           <button
             className={pagina === 'comunidades' ? 'nav-item active' : 'nav-item'}
@@ -691,7 +692,7 @@ function App() {
               triggerMascot('excited', 2500)
             }}
           >
-            <span>ðŸ’¬</span> {t(idiomaApp, 'navComunidades')}
+            <span>Ã°Å¸â€™Â¬</span> {t(idiomaApp, 'navComunidades')}
           </button>
           <button
             className={pagina === 'conquistas' ? 'nav-item active' : 'nav-item'}
@@ -702,7 +703,7 @@ function App() {
               triggerMascot('excited', 3000)
             }}
           >
-            <span>ðŸ†</span> {t(idiomaApp, 'navConquistas')}
+            <span>Ã°Å¸Ââ€ </span> {t(idiomaApp, 'navConquistas')}
           </button>
         </nav>
         <div className="sidebar-bottom">
@@ -712,7 +713,7 @@ function App() {
             <p>{t(idiomaApp, 'boasVindas')}</p>
           </div>
           <button className="nav-item logout-btn" onClick={sair}>
-            <span>â†ª</span> {t(idiomaApp, 'sair')}
+            <span>Ã¢â€ Âª</span> {t(idiomaApp, 'sair')}
           </button>
           <div className="offline-tag">
             <span className="status-dot" /> {t(idiomaApp, 'progressoSync')}
@@ -724,7 +725,7 @@ function App() {
       <main className="main-area">
         <header className="topbar">
           <button className="hamburger" onClick={() => setMenu(true)}>
-            â˜°
+            Ã¢ËœÂ°
           </button>
           <div className="breadcrumb">
             DuoCode <span>/</span>{' '}
@@ -744,7 +745,7 @@ function App() {
           </div>
           <div className="top-actions">
             <select
-              aria-label="Idioma da aplicação e voz"
+              aria-label="Idioma da aplicaÃ§Ã£o e voz"
               value={idiomaApp}
               onChange={(e) => {
                 tocarSomJogo('clique', somAtivo)
@@ -767,10 +768,10 @@ function App() {
               ))}
             </select>
             <div className="stat-chip fire">
-              ðŸ”¥ <b>{streak}</b>
+              Ã°Å¸â€Â¥ <b>{streak}</b>
             </div>
             <div className="stat-chip xp-chip">
-              âœ¦ <b>{xp}</b>
+              Ã¢Å“Â¦ <b>{xp}</b>
               <small>XP</small>
             </div>
             {user.avatarUrl ? (
@@ -793,12 +794,12 @@ function App() {
               <div>
                 <div className="card-kicker">{t(idiomaApp, 'missaoDiaria')}</div>
                 <h1>
-                  {tr(idiomaApp, 'ola', { nome: user.nome })} <span className="wave">👋</span>
+                  {tr(idiomaApp, 'ola', { nome: user.nome })} <span className="wave">ðŸ‘‹</span>
                 </h1>
                 <p className="muted">{t(idiomaApp, 'prontoTrilho')}</p>
               </div>
               <div className="level-badge">
-                <span>âœ¦</span>
+                <span>Ã¢Å“Â¦</span>
                 <div>
                   <small>{t(idiomaApp, 'nivelLabel')}</small>
                   <b>{t(idiomaApp, 'nivelExplorador')}</b>
@@ -825,7 +826,7 @@ function App() {
                     setPagina('aula')
                   }}
                 >
-                  {t(idiomaApp, 'jogarAgora')} <span>→</span>
+                  {t(idiomaApp, 'jogarAgora')} <span>â†’</span>
                 </button>
                 <div className="hero-progress">
                   <div>
@@ -850,7 +851,7 @@ function App() {
                 <p>{tr(idiomaApp, 'cursosSub', { count: cursos.length })}</p>
               </div>
               <button className="text-link" onClick={() => setPagina('cursos')}>
-                {t(idiomaApp, 'verTodos')} <span>→</span>
+                {t(idiomaApp, 'verTodos')} <span>â†’</span>
               </button>
             </div>
             <div className="course-grid">
@@ -866,8 +867,8 @@ function App() {
                     <h3>{c.nome}</h3>
                     <p>{c.sub}</p>
                     <div className="course-meta">
-                      <span>â–¤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
-                      <span>âœ¦ {c.xp} XP</span>
+                      <span>Ã¢â€“Â¤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
+                      <span>Ã¢Å“Â¦ {c.xp} XP</span>
                     </div>
                     <div className="course-progress">
                       <div>
@@ -889,7 +890,7 @@ function App() {
                       }}
                     >
                       {progressoCurso ? t(idiomaApp, 'continuarTrilho') : t(idiomaApp, 'comecarTrilho')}{' '}
-                      <span>→</span>
+                      <span>â†’</span>
                     </button>
                     <button
                       className="editor-shortcut"
@@ -902,7 +903,7 @@ function App() {
                         triggerMascot('coding', 0)
                       }}
                     >
-                      âŒ¨ {t(idiomaApp, 'editorLivre')}
+                      Ã¢Å’Â¨ {t(idiomaApp, 'editorLivre')}
                     </button>
                   </article>
                 )
@@ -931,8 +932,8 @@ function App() {
                     <h3>{c.nome}</h3>
                     <p>{c.sub}</p>
                     <div className="course-meta">
-                      <span>â–¤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
-                      <span>âœ¦ {c.xp} XP</span>
+                      <span>Ã¢â€“Â¤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
+                      <span>Ã¢Å“Â¦ {c.xp} XP</span>
                     </div>
                     <div className="course-progress">
                       <div>
@@ -952,7 +953,7 @@ function App() {
                         setPagina('aula')
                       }}
                     >
-                      {t(idiomaApp, 'abrirTrilho')} <span>→</span>
+                      {t(idiomaApp, 'abrirTrilho')} <span>â†’</span>
                     </button>
                     <button
                       className="editor-shortcut"
@@ -965,7 +966,7 @@ function App() {
                         triggerMascot('coding', 0)
                       }}
                     >
-                      âŒ¨ {t(idiomaApp, 'editorLivre')}
+                      Ã¢Å’Â¨ {t(idiomaApp, 'editorLivre')}
                     </button>
                   </article>
                 )
@@ -987,7 +988,7 @@ function App() {
                 {t(idiomaApp, 'voltarPainel')}
               </button>
               <span className="muted">
-                {curso.icon} {curso.nome} · {aulas.length}
+                {curso.icon} {curso.nome} Â· {aulas.length}
               </span>
             </div>
 
@@ -1028,7 +1029,7 @@ function App() {
                       tocarSomJogo('clique', somAtivo)
                       setModoRevisao(true)
                       setLicaoEmJogo(
-                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão', xp: 20 }
+                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'RevisÃ£o', xp: 20 }
                       )
                     }}
                     onToggleTreino={() => {
@@ -1100,7 +1101,7 @@ function App() {
                   '// ...'
                 }
                 onChange={(e) => guardarCodigo(e.target.value)}
-                aria-label={'Editor de código ' + curso.nome}
+                aria-label={'Editor de cÃ³digo ' + curso.nome}
               />
               <div className="editor-actions">
                 <button className="primary-btn" onClick={executarCodigo}>
@@ -1147,11 +1148,11 @@ function App() {
                 <div className="editor-output">
                   <b>
                     {t(idiomaApp, 'avaliarIa')}{' '}
-                    {avaliacaoIa.ok ? `· ${avaliacaoIa.pontuacao}/100` : ''}
+                    {avaliacaoIa.ok ? `Â· ${avaliacaoIa.pontuacao}/100` : ''}
                   </b>
                   <pre>
                     {avaliacaoIa.feedback}
-                    {avaliacaoIa.proximaDica ? `\n\nðŸ’¡ ${avaliacaoIa.proximaDica}` : ''}
+                    {avaliacaoIa.proximaDica ? `\n\nÃ°Å¸â€™Â¡ ${avaliacaoIa.proximaDica}` : ''}
                   </pre>
                 </div>
               )}
@@ -1197,6 +1198,7 @@ function App() {
 }
 
 export default App
+
 
 
 
