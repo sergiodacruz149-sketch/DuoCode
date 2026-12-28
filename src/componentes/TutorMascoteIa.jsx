@@ -14,14 +14,12 @@ export default function TutorMascoteIa({
   aulaAtual,
   codigoAtual,
   estadoMascote,
-  statusIa,
   carregandoIa,
   idioma,
   vozAtiva,
   somAtivo,
   onChangeIdioma,
   onToggleVoz,
-  onGerarAulas,
   onEstadoMascoteChange
 }) {
   const [aberto, setAberto] = useState(true)
@@ -80,7 +78,8 @@ export default function TutorMascoteIa({
       cursoId: curso?.id || 'js',
       codigo: codigoAtual || '',
       enunciado,
-      perguntaTutor: texto
+      perguntaTutor: texto,
+      idioma
     })
 
     const respostaFormatada = res.proximaDica
@@ -93,13 +92,13 @@ export default function TutorMascoteIa({
         id: `t-${Date.now() + 1}`,
         autor: 'tutor',
         texto: respostaFormatada,
-        score: res.pontuacao
+        score: res.ok ? res.pontuacao : undefined
       }
     ])
 
     setAPensar(false)
     tocarSomJogo(res.aprovado ? 'acerto' : 'aviso', somAtivo)
-    onEstadoMascoteChange?.(res.mascoteState || 'excited', 3500)
+    onEstadoMascoteChange?.(res.mascoteState || (res.ok ? 'excited' : 'bugPanic'), 3500)
     falarTexto(respostaFormatada)
   }
 
@@ -189,19 +188,9 @@ export default function TutorMascoteIa({
             >
               {t(idioma, 'cacarBug')}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                tocarSomJogo('xp', somAtivo)
-                onGerarAulas?.()
-              }}
-              disabled={carregandoIa || aPensar}
-            >
-              {carregandoIa ? t(idioma, 'aGerar') : t(idioma, 'gerarFases')}
-            </button>
           </div>
 
-          {statusIa && <div className="duo-tutor-status">{statusIa}</div>}
+          {carregandoIa && <div className="duo-tutor-status">{t(idioma, 'aGerar')}</div>}
 
           <div className="duo-tutor-feed">
             {mensagens.map((m) => (

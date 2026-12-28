@@ -23,6 +23,7 @@ import {
 import {
   IDIOMAS_10,
   t,
+  tr,
   obterDirecaoIdioma,
   pararFalaMascote,
   tocarSomJogo
@@ -89,7 +90,6 @@ function App() {
 
   const [pacote, setPacote] = useState(() => obterPacoteLocal(cursos[0].id))
   const [carregandoIa, setCarregandoIa] = useState(false)
-  const [statusIa, setStatusIa] = useState('')
   const [avaliandoIa, setAvaliandoIa] = useState(false)
   const [avaliacaoIa, setAvaliacaoIa] = useState(null)
 
@@ -138,10 +138,11 @@ function App() {
 
   useEffect(() => {
     let ativo = true
+    let cancelado = false
+
     const proximoPacote = obterPacoteLocal(curso.id)
     setPacote(proximoPacote)
     setAulaIndex(0)
-    setStatusIa('')
     setAvaliacaoIa(null)
     const estadoCarregado = carregarEstadoJogo(curso.id)
     setEstadoJogo((prev) => ({
@@ -171,10 +172,35 @@ function App() {
       })
     }
 
+    const temCacheIa = Array.isArray(proximoPacote?.licoes) && proximoPacote.licoes.length > 0
+    if (!temCacheIa) {
+      setCarregandoIa(true)
+      gerarPacoteCursoIa({
+        cursoId: curso.id,
+        nivel: curso.nivel,
+        quantidade: 4,
+        idioma: idiomaApp,
+        provider: 'gemini',
+        forcarAtualizacao: false
+      }).then((novoPacote) => {
+        if (cancelado || !ativo) return
+        const recebidasIa = (novoPacote?.licoes || []).map((l, idx) => ({
+          ...l,
+          id: l.id || `${curso.id}-ia-${Date.now()}-${idx}`,
+          origem: 'ia'
+        }))
+        setPacote({ ...novoPacote, licoes: recebidasIa })
+        setCarregandoIa(false)
+      })
+    } else {
+      setCarregandoIa(false)
+    }
+
     return () => {
       ativo = false
+      cancelado = true
     }
-  }, [curso.id, user])
+  }, [curso.id, user, idiomaApp])
 
   useEffect(() => {
     return () => {
@@ -425,47 +451,6 @@ function App() {
     }
   }
 
-  async function gerarMaisAulasIa() {
-    setCarregandoIa(true)
-    setStatusIa('A gerar novas aulas e exercícios com IA...')
-    tocarSomJogo('clique', somAtivo)
-    triggerMascot('thinking', 0)
-
-    const novoPacote = await gerarPacoteCursoIa({
-      cursoId: curso.id,
-      nivel: curso.nivel,
-      quantidade: 4,
-      provider: 'gemini',
-      forcarAtualizacao: true
-    })
-
-    const anterioresIa = (pacote?.licoes || []).filter((l) => l.origem === 'ia')
-    const recebidasIa = (novoPacote?.licoes || []).map((l, idx) => ({
-      ...l,
-      id: l.id || `${curso.id}-ia-${Date.now()}-${idx}`,
-      origem: 'ia'
-    }))
-
-    const mapa = new Map()
-    for (const item of [...anterioresIa, ...recebidasIa]) {
-      mapa.set(item.id, item)
-    }
-    const combinadasIa = [...mapa.values()]
-
-    setPacote({ ...novoPacote, licoes: combinadasIa })
-    setCarregandoIa(false)
-
-    if (novoPacote.aviso) {
-      setStatusIa(novoPacote.aviso)
-      tocarSomJogo('aviso', somAtivo)
-      triggerMascot('disappointed', 3500)
-    } else {
-      setStatusIa(`+${recebidasIa.length} aulas adicionadas ao trilho (total IA: ${combinadasIa.length}).`)
-      tocarSomJogo('xp', somAtivo)
-      triggerMascot('excited', 3500)
-    }
-  }
-
   async function pedirAvaliacaoIa() {
     setAvaliandoIa(true)
     setAvaliacaoIa(null)
@@ -481,6 +466,7 @@ function App() {
       cursoId: curso.id,
       codigo: codigoAtual,
       enunciado: aulaAtual.desafio || aulaAtual.titulo,
+      idioma: idiomaApp,
       provider: 'gemini'
     })
 
@@ -504,17 +490,17 @@ function App() {
           </div>
           <Mascote state={mascotState} />
           <div className="brand-copy">
-            <span className="eyebrow">A TUA JORNADA COMEÇA AQUI</span>
+            <span className="eyebrow">{t(idiomaApp, 'heroEyebrow')}</span>
             <h1>
-              Aprende a programar.
+              {t(idiomaApp, 'heroTitulo1')}
               <br />
-              <em>Cria o teu futuro.</em>
+              <em>{t(idiomaApp, 'heroTitulo2')}</em>
             </h1>
-            <p>Pequenas lições. Grandes ideias. Um passo de cada vez.</p>
+            <p>{t(idiomaApp, 'heroSub')}</p>
             <div className="feature-pills">
-              <span>✦ Modo 100% jogo</span>
-              <span>⚡ Ganha XP &amp; corações</span>
-              <span>🦉 Nunca estás sozinho</span>
+              <span>{t(idiomaApp, 'pillJogo')}</span>
+              <span>{t(idiomaApp, 'pillXp')}</span>
+              <span>{t(idiomaApp, 'pillMascote')}</span>
             </div>
           </div>
         </section>
@@ -525,12 +511,10 @@ function App() {
               Duo<span>Code</span>
             </span>
           </div>
-          <div className="card-kicker">BEM-VINDO AO DUOCODE</div>
-          <h2>{modoAuth === 'login' ? 'Iniciar sessão 👋' : 'Criar conta 🚀'}</h2>
+          <div className="card-kicker">{t(idiomaApp, 'bemVindo')}</div>
+          <h2>{modoAuth === 'login' ? t(idiomaApp, 'loginTitulo') : t(idiomaApp, 'registarTitulo')}</h2>
           <p className="muted">
-            {modoAuth === 'login'
-              ? 'Entra na tua conta para retomar o teu trilho.'
-              : 'Cria a tua conta com senha forte e foto de perfil.'}
+            {modoAuth === 'login' ? t(idiomaApp, 'loginSub') : t(idiomaApp, 'registarSub')}
           </p>
 
           <div className="auth-tabs" style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
@@ -544,7 +528,7 @@ function App() {
                 triggerMascot('idle', 2000)
               }}
             >
-              Iniciar sessão
+              {t(idiomaApp, 'btnLogin')}
             </button>
             <button
               type="button"
@@ -556,24 +540,24 @@ function App() {
                 triggerMascot('curious', 2000)
               }}
             >
-              Criar conta
+              {t(idiomaApp, 'btnRegistar')}
             </button>
           </div>
 
           <form onSubmit={entrar}>
-            <label htmlFor="nome">O teu nome</label>
+            <label htmlFor="nome">{t(idiomaApp, 'lblNome')}</label>
             <div className="input-wrap">
               <span>👤</span>
               <input
                 id="nome"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
-                placeholder="Como te chamamos?"
+                placeholder={t(idiomaApp, 'lblNome')}
                 autoComplete="username"
               />
             </div>
 
-            <label htmlFor="senha">Palavra-passe</label>
+            <label htmlFor="senha">{t(idiomaApp, 'lblSenha')}</label>
             <div className="input-wrap">
               <span>🔒</span>
               <input
@@ -581,7 +565,7 @@ function App() {
                 type="password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
-                placeholder={modoAuth === 'login' ? 'A tua palavra-passe' : 'Ex: DuoCode@2026'}
+                placeholder={modoAuth === 'login' ? t(idiomaApp, 'lblSenha') : 'DuoCode@2026'}
                 autoComplete={modoAuth === 'login' ? 'current-password' : 'new-password'}
               />
             </div>
@@ -599,23 +583,23 @@ function App() {
                   }}
                 >
                   <span style={{ color: regrasSenha.tamanho ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.tamanho ? '✓' : '○'} 8+ caracteres
+                    {regrasSenha.tamanho ? '✓' : '○'} 8+
                   </span>
                   <span style={{ color: regrasSenha.maiuscula ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.maiuscula ? '✓' : '○'} 1 maiúscula
+                    {regrasSenha.maiuscula ? '✓' : '○'} A-Z
                   </span>
                   <span style={{ color: regrasSenha.minuscula ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.minuscula ? '✓' : '○'} 1 minúscula
+                    {regrasSenha.minuscula ? '✓' : '○'} a-z
                   </span>
                   <span style={{ color: regrasSenha.numero ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.numero ? '✓' : '○'} 1 número
+                    {regrasSenha.numero ? '✓' : '○'} 0-9
                   </span>
                   <span style={{ color: regrasSenha.simbolo ? '#10b981' : '#64748b' }}>
-                    {regrasSenha.simbolo ? '✓' : '○'} 1 símbolo (!@#$)
+                    {regrasSenha.simbolo ? '✓' : '○'} !@#$
                   </span>
                 </div>
 
-                <label htmlFor="avatar">Foto de perfil</label>
+                <label htmlFor="avatar">{t(idiomaApp, 'lblAvatar')}</label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4, marginBottom: 10 }}>
                   {avatarUrl ? (
                     <img
@@ -635,17 +619,19 @@ function App() {
 
             {erro && <div className="error-msg">{erro}</div>}
             <button className="primary-btn" type="submit" disabled={aAutenticar}>
-              {aAutenticar ? 'A ligar...' : modoAuth === 'login' ? 'Entrar' : 'Criar conta'} <span>→</span>
+              {aAutenticar
+                ? t(idiomaApp, 'aPensar')
+                : modoAuth === 'login'
+                  ? t(idiomaApp, 'btnEntrar')
+                  : t(idiomaApp, 'btnCriarConta')}{' '}
+              <span>→</span>
             </button>
           </form>
           <div className="local-note">
-            <span className="status-dot" /> Sincronização Supabase + fallback local
-          </div>
-          <div className="login-bottom">
-            Feito para mentes curiosas <span>♥</span>
+            <span className="status-dot" /> {t(idiomaApp, 'notaSync')}
           </div>
         </section>
-        <footer className="login-footer">© 2026 DuoCode · Jogo interativo de programação</footer>
+        <footer className="login-footer">{t(idiomaApp, 'rodapeLogin')}</footer>
       </main>
     )
   }
@@ -659,7 +645,7 @@ function App() {
             ✕
           </button>
         </div>
-        <div className="side-label">MENU PRINCIPAL</div>
+        <div className="side-label">MENU</div>
         <nav>
           <button
             className={pagina === 'inicio' ? 'nav-item active' : 'nav-item'}
@@ -750,7 +736,7 @@ function App() {
                     : pagina === 'comunidades'
                       ? t(idiomaApp, 'navComunidades')
                       : pagina === 'editor'
-                        ? t(idiomaApp, 'abrirEditor')
+                        ? t(idiomaApp, 'editorLivre')
                         : t(idiomaApp, 'navConquistas')}
             </b>
           </div>
@@ -780,7 +766,6 @@ function App() {
             </select>
             <div className="stat-chip fire">
               🔥 <b>{streak}</b>
-              <small>dias</small>
             </div>
             <div className="stat-chip xp-chip">
               ✦ <b>{xp}</b>
@@ -796,10 +781,7 @@ function App() {
             ) : (
               <div className="user-avatar">{user.nome.slice(0, 1).toUpperCase()}</div>
             )}
-            <div className="user-name">
-              {user.nome}
-              <small>Jogador</small>
-            </div>
+            <div className="user-name">{user.nome}</div>
           </div>
         </header>
 
@@ -807,17 +789,17 @@ function App() {
           <div className="page-content">
             <div className="welcome-line">
               <div>
-                <div className="card-kicker">MISSÃO DIÁRIA</div>
+                <div className="card-kicker">{t(idiomaApp, 'missaoDiaria')}</div>
                 <h1>
-                  Olá, {user.nome}! <span className="wave">👋</span>
+                  {tr(idiomaApp, 'ola', { nome: user.nome })} <span className="wave">👋</span>
                 </h1>
-                <p className="muted">Pronto para avançar no trilho?</p>
+                <p className="muted">{t(idiomaApp, 'prontoTrilho')}</p>
               </div>
               <div className="level-badge">
                 <span>✦</span>
                 <div>
-                  <small>NÍVEL</small>
-                  <b>Explorador de código</b>
+                  <small>{t(idiomaApp, 'nivelLabel')}</small>
+                  <b>{t(idiomaApp, 'nivelExplorador')}</b>
                 </div>
               </div>
             </div>
@@ -826,14 +808,14 @@ function App() {
               <div className="hero-orb orb2" />
               <div className="hero-text">
                 <div className="hero-label">
-                  <span /> MODO JOGO ATIVO
+                  <span /> {t(idiomaApp, 'modoJogoAtivo')}
                 </div>
                 <h2>
-                  Aprende a programar
+                  {t(idiomaApp, 'bannerTitulo1')}
                   <br />
-                  como um jogo.
+                  {t(idiomaApp, 'bannerTitulo2')}
                 </h2>
-                <p>Desbloqueia fases uma a uma, ganha XP e treina com IA.</p>
+                <p>{t(idiomaApp, 'bannerSub')}</p>
                 <button
                   className="hero-btn"
                   onClick={() => {
@@ -841,11 +823,11 @@ function App() {
                     setPagina('aula')
                   }}
                 >
-                  Jogar agora <span>→</span>
+                  {t(idiomaApp, 'jogarAgora')} <span>→</span>
                 </button>
                 <div className="hero-progress">
                   <div>
-                    <span>Progresso geral</span>
+                    <span>{t(idiomaApp, 'progressoGeral')}</span>
                     <b>{percent}%</b>
                   </div>
                   <div className="progress-track">
@@ -855,18 +837,18 @@ function App() {
               </div>
               <div className="hero-mascot">
                 <Mascote state={mascotState} />
-                <div className="speech-bubble">Bora jogar! 🚀</div>
+                <div className="speech-bubble">{t(idiomaApp, 'boraJogar')}</div>
                 <span className="floating-code code-one">&lt;/&gt;</span>
                 <span className="floating-code code-two">{'{ }'}</span>
               </div>
             </section>
             <div className="section-heading">
               <div>
-                <h2>Cursos disponíveis</h2>
-                <p>{cursos.length} trilhos: Portugol Studio, Cibersegurança, Web, Dados e Sistemas.</p>
+                <h2>{t(idiomaApp, 'cursosDisponiveis')}</h2>
+                <p>{tr(idiomaApp, 'cursosSub', { count: cursos.length })}</p>
               </div>
               <button className="text-link" onClick={() => setPagina('cursos')}>
-                Ver todos <span>→</span>
+                {t(idiomaApp, 'verTodos')} <span>→</span>
               </button>
             </div>
             <div className="course-grid">
@@ -882,12 +864,12 @@ function App() {
                     <h3>{c.nome}</h3>
                     <p>{c.sub}</p>
                     <div className="course-meta">
-                      <span>▤ {c.aulas}+ fases</span>
+                      <span>▤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
                       <span>✦ {c.xp} XP</span>
                     </div>
                     <div className="course-progress">
                       <div>
-                        <span>Progresso</span>
+                        <span>{t(idiomaApp, 'progressoLabel')}</span>
                         <b>{progressoCurso}%</b>
                       </div>
                       <div className="progress-track">
@@ -904,7 +886,8 @@ function App() {
                         triggerMascot('curious', 2500)
                       }}
                     >
-                      {progressoCurso ? 'Continuar trilho' : 'Começar trilho'} <span>→</span>
+                      {progressoCurso ? t(idiomaApp, 'continuarTrilho') : t(idiomaApp, 'comecarTrilho')}{' '}
+                      <span>→</span>
                     </button>
                     <button
                       className="editor-shortcut"
@@ -917,7 +900,7 @@ function App() {
                         triggerMascot('coding', 0)
                       }}
                     >
-                      ⌨ Editor livre
+                      ⌨ {t(idiomaApp, 'editorLivre')}
                     </button>
                   </article>
                 )
@@ -929,9 +912,9 @@ function App() {
         {pagina === 'cursos' && (
           <div className="page-content">
             <div className="page-title">
-              <div className="card-kicker">CATÁLOGO COMPLETO</div>
-              <h1>Os teus cursos ({cursos.length}) 📚</h1>
-              <p className="muted">Escolhe o trilho que queres jogar.</p>
+              <div className="card-kicker">{t(idiomaApp, 'catalogoCompleto')}</div>
+              <h1>{tr(idiomaApp, 'meusCursosTitulo', { count: cursos.length })}</h1>
+              <p className="muted">{t(idiomaApp, 'escolheTrilho')}</p>
             </div>
             <div className="course-grid course-grid-large">
               {cursos.map((c) => {
@@ -946,12 +929,12 @@ function App() {
                     <h3>{c.nome}</h3>
                     <p>{c.sub}</p>
                     <div className="course-meta">
-                      <span>▤ {c.aulas}+ fases</span>
+                      <span>▤ {tr(idiomaApp, 'fasesLabel', { count: c.aulas })}</span>
                       <span>✦ {c.xp} XP</span>
                     </div>
                     <div className="course-progress">
                       <div>
-                        <span>Progresso</span>
+                        <span>{t(idiomaApp, 'progressoLabel')}</span>
                         <b>{progressoCurso}%</b>
                       </div>
                       <div className="progress-track">
@@ -967,7 +950,7 @@ function App() {
                         setPagina('aula')
                       }}
                     >
-                      Abrir trilho <span>→</span>
+                      {t(idiomaApp, 'abrirTrilho')} <span>→</span>
                     </button>
                     <button
                       className="editor-shortcut"
@@ -980,7 +963,7 @@ function App() {
                         triggerMascot('coding', 0)
                       }}
                     >
-                      ⌨ Editor livre
+                      ⌨ {t(idiomaApp, 'editorLivre')}
                     </button>
                   </article>
                 )
@@ -1002,7 +985,7 @@ function App() {
                 {t(idiomaApp, 'voltarPainel')}
               </button>
               <span className="muted">
-                {curso.icon} {curso.nome} · {aulas.length} fases
+                {curso.icon} {curso.nome} · {aulas.length}
               </span>
             </div>
 
@@ -1031,7 +1014,7 @@ function App() {
                     estadoJogo={estadoJogo}
                     errosCount={filaErros.length}
                     gerandoIa={carregandoIa}
-                    avisoIa={statusIa}
+                    idioma={idiomaApp}
                     onIniciarLicao={(licao, idx) => {
                       tocarSomJogo('clique', somAtivo)
                       setAulaIndex(idx)
@@ -1043,10 +1026,9 @@ function App() {
                       tocarSomJogo('clique', somAtivo)
                       setModoRevisao(true)
                       setLicaoEmJogo(
-                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão de erros', xp: 20 }
+                        aulas[aulaIndex] || aulas[0] || { id: 'revisao', titulo: 'Revisão', xp: 20 }
                       )
                     }}
-                    onGerarIa={gerarMaisAulasIa}
                     onToggleTreino={() => {
                       tocarSomJogo('clique', somAtivo)
                       atualizarEstadoJogo((prev) => ({
@@ -1078,14 +1060,12 @@ function App() {
                 aulaAtual={licaoEmJogo || aulaAtual}
                 codigoAtual={codigo[curso.id] || ''}
                 estadoMascote={mascotState}
-                statusIa={statusIa}
                 carregandoIa={carregandoIa}
                 idioma={idiomaApp}
                 vozAtiva={vozAtiva}
                 somAtivo={somAtivo}
                 onChangeIdioma={setIdiomaApp}
                 onToggleVoz={() => setVozAtiva((v) => !v)}
-                onGerarAulas={gerarMaisAulasIa}
                 onEstadoMascoteChange={triggerMascot}
               />
             </div>
@@ -1097,19 +1077,17 @@ function App() {
         {pagina === 'editor' && (
           <div className="page-content editor-page">
             <button className="back-link" onClick={() => setPagina('cursos')}>
-              ← Voltar aos cursos
+              {t(idiomaApp, 'voltarCursos')}
             </button>
             <div className="page-title">
-              <div className="card-kicker">LABORATÓRIO DE CÓDIGO</div>
-              <h1>
-                {curso.icon} Editor livre — {curso.nome}
-              </h1>
-              <p className="muted">Escreve, experimenta e guarda o teu código neste dispositivo.</p>
+              <div className="card-kicker">{t(idiomaApp, 'labCodigo')}</div>
+              <h1>{tr(idiomaApp, 'editorTitulo', { icon: curso.icon, nome: curso.nome })}</h1>
+              <p className="muted">{t(idiomaApp, 'editorSub')}</p>
             </div>
             <section className="editor-panel">
               <div className="editor-toolbar">
                 <span>main.{curso.id === 'python' ? 'py' : curso.id === 'html' ? 'html' : 'js'}</span>
-                <span>● Guardado localmente</span>
+                <span>{t(idiomaApp, 'guardadoLocal')}</span>
               </div>
               <textarea
                 className="code-editor"
@@ -1117,23 +1095,23 @@ function App() {
                 value={
                   codigo[curso.id] ??
                   cursos.find((c) => c.id === curso.id)?.template ??
-                  '// Começa a escrever o teu código aqui'
+                  '// ...'
                 }
                 onChange={(e) => guardarCodigo(e.target.value)}
                 aria-label={'Editor de código ' + curso.nome}
               />
               <div className="editor-actions">
                 <button className="primary-btn" onClick={executarCodigo}>
-                  ▶ Executar / testar
+                  {t(idiomaApp, 'executarTestar')}
                 </button>
                 <button className="secondary-btn" onClick={pedirAvaliacaoIa} disabled={avaliandoIa}>
-                  {avaliandoIa ? '⏳ A avaliar...' : '✨ Avaliar com IA'}
+                  {avaliandoIa ? t(idiomaApp, 'aAvaliar') : t(idiomaApp, 'avaliarIa')}
                 </button>
                 <button className="secondary-btn" onClick={exportarDados}>
-                  Exportar base local .txt
+                  {t(idiomaApp, 'exportarTxt')}
                 </button>
                 <label className="secondary-btn import-backup">
-                  Importar cópia .txt
+                  {t(idiomaApp, 'importarTxt')}
                   <input
                     type="file"
                     accept=".txt,.json,application/json,text/plain"
@@ -1144,12 +1122,12 @@ function App() {
                         .then((t) => {
                           localDatabase.importText(t)
                           setCodigo(localDatabase.get('codeFiles') || {})
-                          setSaida('Cópia importada. Recarrega a página para atualizar tudo.')
+                          setSaida('OK')
                           setExecutado(true)
                           triggerMascot('excited', 3000)
                         })
                         .catch((err) => {
-                          setSaida('Erro ao ler ficheiro: ' + err.message)
+                          setSaida(err.message)
                           setExecutado(true)
                         })
                       e.target.value = ''
@@ -1159,18 +1137,19 @@ function App() {
               </div>
               {executado && (
                 <div className="editor-output">
-                  <b>Saída / estado</b>
+                  <b>{t(idiomaApp, 'saidaEstado')}</b>
                   <pre>{saida}</pre>
                 </div>
               )}
               {avaliacaoIa && (
                 <div className="editor-output">
                   <b>
-                    Avaliação IA {avaliacaoIa.ok ? `· ${avaliacaoIa.pontuacao}/100` : '· Modo offline'}
+                    {t(idiomaApp, 'avaliarIa')}{' '}
+                    {avaliacaoIa.ok ? `· ${avaliacaoIa.pontuacao}/100` : ''}
                   </b>
                   <pre>
                     {avaliacaoIa.feedback}
-                    {avaliacaoIa.proximaDica ? `\n\nDica: ${avaliacaoIa.proximaDica}` : ''}
+                    {avaliacaoIa.proximaDica ? `\n\n💡 ${avaliacaoIa.proximaDica}` : ''}
                   </pre>
                 </div>
               )}
@@ -1181,25 +1160,31 @@ function App() {
         {pagina === 'conquistas' && (
           <div className="page-content">
             <div className="page-title">
-              <div className="card-kicker">SALA DE TROFÉUS</div>
-              <h1>As tuas conquistas 🏆</h1>
-              <p className="muted">Continua a concluir fases para desbloquear medalhas.</p>
+              <div className="card-kicker">{t(idiomaApp, 'salaTrofeus')}</div>
+              <h1>{t(idiomaApp, 'conquistasTitulo')}</h1>
+              <p className="muted">{t(idiomaApp, 'conquistasSub')}</p>
             </div>
             <div className="course-grid">
               <article className="course-card emerald">
-                <h3>Primeiro Passo</h3>
-                <p>Conclui a tua primeira fase no DuoCode.</p>
-                <b>{concluidas.length >= 1 ? '✓ Desbloqueada' : 'Em progresso'}</b>
+                <h3>{t(idiomaApp, 'medalha1Titulo')}</h3>
+                <p>{t(idiomaApp, 'medalha1Desc')}</p>
+                <b>
+                  {concluidas.length >= 1 ? t(idiomaApp, 'desbloqueada') : t(idiomaApp, 'emProgresso')}
+                </b>
               </article>
               <article className="course-card sky">
-                <h3>Colecionador de XP</h3>
-                <p>Acumula pelo menos 100 XP nos cursos.</p>
-                <b>{xp >= 100 ? '✓ Desbloqueada' : `${xp} / 100 XP`}</b>
+                <h3>{t(idiomaApp, 'medalha2Titulo')}</h3>
+                <p>{t(idiomaApp, 'medalha2Desc')}</p>
+                <b>{xp >= 100 ? t(idiomaApp, 'desbloqueada') : `${xp} / 100 XP`}</b>
               </article>
               <article className="course-card amber">
-                <h3>Sem Medo de Erros</h3>
-                <p>Conclui uma sessão perfeita no trilho de jogo.</p>
-                <b>{(estadoJogo?.perfeitasIds?.length || 0) >= 1 ? '✓ Desbloqueada' : 'Por desbloquear'}</b>
+                <h3>{t(idiomaApp, 'medalha3Titulo')}</h3>
+                <p>{t(idiomaApp, 'medalha3Desc')}</p>
+                <b>
+                  {(estadoJogo?.perfeitasIds?.length || 0) >= 1
+                    ? t(idiomaApp, 'desbloqueada')
+                    : t(idiomaApp, 'porDesbloquear')}
+                </b>
               </article>
             </div>
           </div>

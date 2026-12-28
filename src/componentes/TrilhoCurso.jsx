@@ -1,5 +1,6 @@
 import React from 'react';
 import { OwlMascot } from './OwlMascot.jsx';
+import { t, tr } from '../servicos/idiomaAudio.js';
 
 export default function TrilhoCurso({
   cursoNome,
@@ -7,10 +8,9 @@ export default function TrilhoCurso({
   estadoJogo,
   errosCount = 0,
   gerandoIa = false,
-  avisoIa = '',
+  idioma = 'pt-PT',
   onIniciarLicao,
   onRevisarErros,
-  onGerarIa,
   onToggleTreino,
   onToggleSom,
   onAbrirEditor
@@ -32,29 +32,27 @@ export default function TrilhoCurso({
         <div className="hud-item">⚡ <strong>{estadoJogo?.xpTotal ?? 0}</strong> XP</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="hud-btn" onClick={onToggleSom}>
-            {estadoJogo?.somAtivo === false ? '🔇 Som OFF' : '🔊 Som ON'}
+            {estadoJogo?.somAtivo === false ? t(idioma, 'somOff') : t(idioma, 'somOn')}
           </button>
           <button type="button" className="hud-btn" onClick={onToggleTreino}>
-            {estadoJogo?.modoTreinoSemVidas ? 'Treino: ON' : 'Treino: OFF'}
+            {estadoJogo?.modoTreinoSemVidas ? t(idioma, 'treinoOn') : t(idioma, 'treinoOff')}
           </button>
         </div>
       </div>
 
       <div className="duocode-trilho-acoes">
-        <button type="button" className="btn-primario" disabled={gerandoIa} onClick={onGerarIa}>
-          {gerandoIa ? 'A gerar com IA...' : '✨ Gerar aulas/exercícios (IA)'}
-        </button>
+        {gerandoIa && (
+          <span className="duocode-aviso">{t(idioma, 'aGerar')}</span>
+        )}
         {errosCount > 0 && (
           <button type="button" className="btn-secundario" onClick={onRevisarErros}>
-            🔁 Rever erros ({errosCount})
+            🔁 {errosCount}
           </button>
         )}
         <button type="button" className="btn-secundario" onClick={onAbrirEditor}>
-          💻 Abrir editor
+          💻 {t(idioma, 'abrirEditor')}
         </button>
       </div>
-
-      {avisoIa && <p className="duocode-aviso">{avisoIa}</p>}
 
       <div className="duocode-caminho">
         {licoes.map((licao, idx) => {
@@ -78,7 +76,7 @@ export default function TrilhoCurso({
                 disabled={bloqueada}
                 className={`no-circulo ${estadoClasse}`}
                 onClick={() => !bloqueada && onIniciarLicao(licao, idx)}
-                title={bloqueada ? 'Conclui a lição anterior para desbloquear' : licao.titulo}
+                title={bloqueada ? licao.titulo : licao.titulo}
               >
                 <span className="no-numero">
                   {perfeita ? '👑' : feita ? '✓' : bloqueada ? '🔒' : idx + 1}
@@ -87,7 +85,12 @@ export default function TrilhoCurso({
               <div className="no-meta">
                 <div className="no-titulo">{licao.titulo}</div>
                 <div className="no-sub">
-                  {cursoNome} · +{licao.xp || 20} XP {bloqueada ? '· Bloqueada' : licao.origem === 'ia' ? '· IA' : ''}
+                  {cursoNome} · +{licao.xp || 20} XP{' '}
+                  {bloqueada
+                    ? `· ${t(idioma, 'porDesbloquear')}`
+                    : licao.origem === 'ia'
+                      ? '· IA'
+                      : ''}
                 </div>
               </div>
             </div>
