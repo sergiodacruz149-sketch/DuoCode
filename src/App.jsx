@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { getLogado, setLogado, logout, buscarUsuario, salvarUsuario } from './database/db.js'
 import './estilos/global.css'
 import './estilos/animacoes.css'
@@ -119,7 +119,7 @@ function App() {
 
   const extrasIa = (pacote?.licoes || []).filter((l) => l.origem === 'ia')
   const aulas = obterLicoes(curso.id, extrasIa)
-  const aulaAtual = aulas[aulaIndex] || aulas[0] || { titulo: 'LiÃ§Ã£o', tipo: 'Teoria', texto: '', xp: 10 }
+  const aulaAtual = aulas[aulaIndex] || aulas[0] || { titulo: 'Lição', tipo: 'Teoria', texto: '', xp: 10 }
 
   useEffect(() => {
     localStorage.setItem('duocode_lang', idiomaApp)
@@ -744,7 +744,7 @@ function App() {
           </div>
           <div className="top-actions">
             <select
-              aria-label="Idioma da aplicaÃ§Ã£o e voz"
+              aria-label="Idioma da aplicação e voz"
               value={idiomaApp}
               onChange={(e) => {
                 tocarSomJogo('clique', somAtivo)
