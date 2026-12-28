@@ -1,7 +1,7 @@
 ﻿const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
 
-const APP_URL = process.env.DUOCODE_URL || 'https://duocode.vercel.app';
+const APP_URL = process.env.DUOCODE_URL || 'https://duo-code-liard.vercel.app';
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -43,3 +43,4 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
+
