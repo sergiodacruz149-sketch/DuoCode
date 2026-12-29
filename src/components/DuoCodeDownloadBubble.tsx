@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 
 type PlatformKey = "apk" | "exe" | "ipa";
 
@@ -19,11 +19,14 @@ const SNOOZE_KEY = "duocode_ad_snooze_until_v1";
 const DOWNLOADED_KEY = "duocode_ad_downloaded_v1";
 const SNOOZE_MS = 5 * 60 * 1000;
 
+const APK_DIRECT_URL = "https://download1584.mediafire.com/nb827ve7frtg4GCqkBAmfnxOr_ID4pouwuI_AzCupkWsNCx2wtLobVrndTF4dc2LTTVXZgc-fLl5NItYHb5ck1lGTbMLl8Yx3obtyAVkUbOYKLLo6OgsJ3vyhFUfEHFM4ZFbD3JrJNmUx9k0HDBj9Itnk7IRmlxkveTSnBKZ1LiPM4cP/cp37qhhhve4nnya/DuoCode-latest.apk";
+const CMD_DIRECT_URL = "https://download1335.mediafire.com/jr4n2f14lgagFlibAbanGTy14VLlkj70Oy_T46HGebJOtJg4G4KEz_36c8JBmAWNG0IzVb12igrKfdOjjNYVLyrG-AYrsBqlIQu_JyRAGs8yaVOK2_HiXe7zvK23WA-rUiQxlOAxaw7GBsDyrGCww4rR4b7ij8CW8_vYz7RkUzK1EAcX/3qytoxyaf69q8f5/DuoCode+Setup+1.0.0.exe";
+
 const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
   apk: {
     key: "apk",
     label: "Android (.APK)",
-    fileName: "DuoCode.apk",
+    fileName: "DuoCode-latest.apk",
     badge: "Download Direto",
     headline: "Joga o DuoCode no Android",
     summary:
