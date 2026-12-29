@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AgeGate15Plus } from '../AgeGate15Plus.jsx';
 import { construirSessaoLicao, validarPassoLocal } from '../logica/motorJogo.js';
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js';
@@ -60,7 +60,7 @@ export default function SessaoJogo({
       setAvaliando(false);
 
       if (aval.offline) {
-        // Fallback local rÃ¡pido se nÃ£o houver rede/IA no momento
+        // Fallback local rÃ¡pido se não houver rede/IA no momento
         const temCodigo = codigo.trim().length >= 8;
         resultado = {
           acertou: temCodigo,
@@ -120,13 +120,13 @@ export default function SessaoJogo({
         <div className="barra-progresso">
           <div className="barra-fill" style={{ width: `${progressoPct}%` }} />
         </div>
-        <div className="sessao-vidas">â¤ï¸ {estadoJogo?.modoTreinoSemVidas ? 'âˆž' : estadoJogo?.coracoes ?? 5}
-          {combo >= 2 && <span className="combo-badge">ðŸ”¥ {combo}x</span>}
+        <div className="sessao-vidas">{estadoJogo?.modoTreinoSemVidas ? 'âˆž' : estadoJogo?.coracoes ?? 5}
+          {combo >= 2 && <span className="combo-badge">🔥 {combo}x</span>}
         </div>
       </header>
 
       <main className="sessao-corpo">
-        {passo.ehRevisao && <span className="tag-revisao">RevisÃ£o de erro</span>}
+        {passo.ehRevisao && <span className="tag-revisao">Revisão de erro</span>}
         <h2 className="sessao-prompt">{passo.prompt}</h2>
         {passo.contexto && <p className="sessao-contexto">{passo.contexto}</p>}
 
@@ -190,7 +190,7 @@ export default function SessaoJogo({
             value={codigo}
             disabled={Boolean(feedback) || avaliando}
             onChange={(e) => setCodigo(e.target.value)}
-            placeholder="Escreve a tua soluÃ§Ã£o aqui..."
+            placeholder="Escreve a tua solução aqui..."
           />
         )}
       </main>
@@ -199,7 +199,7 @@ export default function SessaoJogo({
         <div className="rodape-texto">
           {feedback ? (
             <>
-              <strong>{feedback.ok ? 'âœ“ Correto!' : 'âœ• AtenÃ§Ã£o'}</strong>
+              <strong>{feedback.ok ? '✓ Correto!' : 'âœ• Atenção'}</strong>
               <p>{feedback.texto}</p>
             </>
           ) : (
