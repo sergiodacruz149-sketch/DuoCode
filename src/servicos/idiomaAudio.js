@@ -604,7 +604,10 @@ export function obterDirecaoIdioma(idioma) {
   return IDIOMAS_10.find((i) => i.codigo === idioma)?.dir || 'ltr'
 }
 
+let _sessaoFalaId = 0
+
 export function pararFalaMascote() {
+  _sessaoFalaId += 1
   try {
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel()
@@ -612,79 +615,162 @@ export function pararFalaMascote() {
   } catch {}
 }
 
-let _voicesCache = [];
-if (typeof window !== "undefined" && "speechSynthesis" in window) {
+let _voicesCache = []
+if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   const syncVoices = () => {
-    try { _voicesCache = window.speechSynthesis.getVoices() || []; } catch {}
-  };
-  syncVoices();
-  if (typeof window.speechSynthesis.addEventListener === "function") {
-    window.speechSynthesis.addEventListener("voiceschanged", syncVoices);
+    try {
+      _voicesCache = window.speechSynthesis.getVoices() || []
+    } catch {}
+  }
+  syncVoices()
+  if (typeof window.speechSynthesis.addEventListener === 'function') {
+    window.speechSynthesis.addEventListener('voiceschanged', syncVoices)
   } else {
-    window.speechSynthesis.onvoiceschanged = syncVoices;
+    window.speechSynthesis.onvoiceschanged = syncVoices
   }
 }
+
 function escolherVoz(idioma) {
   try {
-    const live = window.speechSynthesis?.getVoices?.() || [];
-    const voices = live.length ? live : _voicesCache;
-    if (!voices.length) return null;
-    const alvo = String(idioma || "pt-PT").toLowerCase();
-    const pref = alvo.split("-")[0];
+    const live = window.speechSynthesis?.getVoices?.() || []
+    const voices = live.length ? live : _voicesCache
+    if (!voices.length) return null
+    const alvo = String(idioma || 'pt-PT').toLowerCase()
+    const pref = alvo.split('-')[0]
     return (
-      voices.find((v) => (v.lang || "").toLowerCase() === alvo) ||
-      voices.find((v) => (v.lang || "").toLowerCase().startsWith(pref)) ||
-      voices.find((v) => /portuguese|portugues|brasil|portugal/i.test(v.name || "")) ||
+      voices.find((v) => (v.lang || '').toLowerCase() === alvo) ||
+      voices.find((v) => (v.lang || '').toLowerCase().startsWith(pref)) ||
+      voices.find((v) => /portuguese|portugues|brasil|portugal/i.test(v.name || '')) ||
       null
-    );
+    )
   } catch {
-    return null;
+    return null
   }
 }
+
+function dividirEmBlocos(texto, maxLen = 220) {
+  const limpo = String(texto || '')
+    .replace(/[*#`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!limpo) return []
+
+  const frases = limpo.match(/[^.!?…\n]+[.!?…\n]*|.+$/g) || [limpo]
+  const blocos = []
+  let atual = ''
+
+  for (const frase of frases) {
+    const parte = frase.trim()
+    if (!parte) continue
+    if (parte.length > maxLen) {
+      for (const palavra of parte.split(' ')) {
+        const candidato = atual ? `${atual} ${palavra}` : palavra
+        if (candidato.length > maxLen) {
+          if (atual) blocos.push(atual)
+          atual = palavra
+        } else {
+          atual = candidato
+        }
+      }
+      continue
+    }
+    const candidato = atual ? `${atual} ${parte}` : parte
+    if (candidato.length > maxLen) {
+      if (atual) blocos.push(atual)
+      atual = parte
+    } else {
+      atual = candidato
+    }
+  }
+  if (atual) blocos.push(atual)
+  return blocos
+}
+
 export function falarMascote(texto, opts = {}) {
-  const { idioma = "pt-PT", vozAtiva = true, onStart, onEnd } = opts;
-  const limpo = String(texto || "")
-    .replace(/[*#]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (!vozAtiva || !limpo || typeof window === "undefined" || !("speechSynthesis" in window)) {
-    onEnd?.();
-    return;
+  const { idioma = 'pt-PT', vozAtiva = true, onStart, onEnd } = opts
+  const blocos = dividirEmBlocos(texto, 220)
+
+  if (!vozAtiva || blocos.length === 0 || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    onEnd?.()
+    return
   }
+
+  const sessaoId = ++_sessaoFalaId
+  const synth = window.speechSynthesis
+
   try {
-    const synth = window.speechSynthesis;
-    if (synth.paused) synth.resume();
-    synth.cancel();
-    setTimeout(() => {
-      const utter = new SpeechSynthesisUtterance(limpo.slice(0, 380));
-      const voz = escolherVoz(idioma);
-      utter.lang = voz?.lang || idioma || "pt-PT";
-      if (voz) utter.voice = voz;
-      utter.rate = 1.0;
-      utter.pitch = 1.0;
-      let started = false;
-      const timer = setTimeout(() => {
-        if (!started) onEnd?.();
-      }, 2500);
-      utter.onstart = () => {
-        started = true;
-        clearTimeout(timer);
-        onStart?.();
-      };
-      utter.onend = () => {
-        clearTimeout(timer);
-        onEnd?.();
-      };
-      utter.onerror = () => {
-        clearTimeout(timer);
-        onEnd?.();
-      };
-      synth.speak(utter);
-    }, 60);
-  } catch {
-    onEnd?.();
+    if (synth.paused) synth.resume()
+    synth.cancel()
+  } catch {}
+
+  let indice = 0
+  let iniciou = false
+  let concluido = false
+
+  const terminar = () => {
+    if (concluido || sessaoId !== _sessaoFalaId) return
+    concluido = true
+    onEnd?.()
   }
+
+  const falarProximo = () => {
+    if (concluido || sessaoId !== _sessaoFalaId) return
+    if (indice >= blocos.length) {
+      terminar()
+      return
+    }
+
+    const trecho = blocos[indice++]
+    const utter = new SpeechSynthesisUtterance(trecho)
+    const voz = escolherVoz(idioma)
+    utter.lang = voz?.lang || idioma || 'pt-PT'
+    if (voz) utter.voice = voz
+    utter.rate = 1.0
+    utter.pitch = 1.0
+
+    let avancou = false
+    const watchdog = setTimeout(() => {
+      if (avancou || sessaoId !== _sessaoFalaId) return
+      avancou = true
+      falarProximo()
+    }, Math.max(2500, trecho.length * 90))
+
+    utter.onstart = () => {
+      if (sessaoId !== _sessaoFalaId) return
+      if (!iniciou) {
+        iniciou = true
+        onStart?.()
+      }
+    }
+
+    utter.onend = () => {
+      clearTimeout(watchdog)
+      if (avancou || sessaoId !== _sessaoFalaId) return
+      avancou = true
+      setTimeout(falarProximo, 35)
+    }
+
+    utter.onerror = () => {
+      clearTimeout(watchdog)
+      if (avancou || sessaoId !== _sessaoFalaId) return
+      avancou = true
+      setTimeout(falarProximo, 35)
+    }
+
+    try {
+      if (typeof synth.resume === 'function') synth.resume()
+      synth.speak(utter)
+    } catch {
+      clearTimeout(watchdog)
+      terminar()
+    }
+  }
+
+  setTimeout(() => {
+    if (sessaoId === _sessaoFalaId) falarProximo()
+  }, 60)
 }
+
 let audioCtx = null
 
 function getAudioContext() {
