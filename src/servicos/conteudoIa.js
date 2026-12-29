@@ -1,7 +1,7 @@
 import { courseById } from '../dados/cursos.js'
 import { obterLicoes } from '../dados/licoes.js'
 
-const CACHE_PREFIX = 'duocode_ia_pack_v1_'
+const CACHE_PREFIX = 'duocode_ia_pack_v2_'
 const API_FALLBACK = 'https://duocode-api.onrender.com'
 const DEFAULT_TIMEOUT_MS = 45000
 
@@ -12,6 +12,65 @@ function getApiBaseUrl() {
     return base.replace(/\/+$/, '')
   } catch {
     return API_FALLBACK
+  }
+}
+
+function contemPseudocodigoPortugol(texto = '') {
+  return /\b(escreva|leia|cadeia|inteiro|real|logico|caracter|funcao\s+inicio|fimpara|fimenquanto|senao\s+se)\b/i.test(
+    String(texto || '')
+  )
+}
+
+function desafioNativoCurso(curso) {
+  const id = String(curso?.id || '').toLowerCase()
+  const nome = curso?.nome || 'Curso'
+  if (id === 'portugol') return 'escreva("Olá, Mundo!")'
+  if (id === 'csharp' || id === 'dotnet') return 'Console.WriteLine("Olá, Mundo!");'
+  if (id === 'python') return 'print("Olá, Mundo!")'
+  if (id === 'js' || id === 'javascript') return 'console.log("Olá, Mundo!");'
+  if (id === 'ts' || id === 'typescript') return 'const mensagem: string = "Olá, Mundo!";'
+  if (id === 'java') return 'System.out.println("Olá, Mundo!");'
+  if (id === 'cpp' || id === 'c++') return 'std::cout << "Olá, Mundo!" << std::endl;'
+  if (id === 'c') return 'printf("Olá, Mundo!\\n");'
+  if (id === 'sql') return 'SELECT nome FROM alunos;'
+  if (id === 'html') return '<h1>Olá, Mundo!</h1>'
+  if (id === 'css') return '.titulo { color: #22c55e; }'
+  return `// Exemplo nativo de ${nome}`
+}
+
+function sanitizarLicaoParaCurso(licao, curso, idx = 0) {
+  const ehPortugol = String(curso?.id || '').toLowerCase() === 'portugol'
+  const tituloRaw = String(licao?.titulo || '').trim()
+  const desafioRaw = String(licao?.desafio || '').trim()
+  const textoRaw = String(licao?.texto || '').trim()
+
+  const contaminado =
+    !ehPortugol &&
+    (contemPseudocodigoPortugol(tituloRaw) ||
+      contemPseudocodigoPortugol(desafioRaw) ||
+      contemPseudocodigoPortugol(textoRaw))
+
+  const desafioLimpo =
+    !desafioRaw || contaminado ? desafioNativoCurso(curso) : desafioRaw
+
+  const tituloLimpo =
+    !tituloRaw || contaminado
+      ? `Prática de ${curso.nome} #${idx + 1}`
+      : tituloRaw
+
+  const textoLimpo =
+    !textoRaw || contaminado
+      ? `Aprende a estrutura, tipos e saída padrão em ${curso.nome} com exemplos reais.`
+      : textoRaw
+
+  return {
+    ...licao,
+    id: licao?.id || `${curso.id}-ia-${Date.now()}-${idx}`,
+    cursoId: curso.id,
+    titulo: tituloLimpo,
+    texto: textoLimpo,
+    desafio: desafioLimpo,
+    origem: 'ia'
   }
 }
 
@@ -33,6 +92,7 @@ function writeCache(cursoId, payload) {
       `${CACHE_PREFIX}${cursoId}`,
       JSON.stringify({
         ...payload,
+        cursoId,
         atualizadoEm: new Date().toISOString()
       })
     )
@@ -95,15 +155,21 @@ async function postComFallbackRotas(baseUrl, rotas, payload) {
 function gerarLicoesFallback(cursoId, quantidade = 4) {
   const curso = courseById(cursoId)
   const base = Date.now()
-  return Array.from({ length: quantidade }, (_, i) => ({
-    id: `${curso.id}-ia-local-${base}-${i + 1}`,
-    titulo: `Desafio IA #${i + 1} (${curso.nome})`,
-    tipo: 'Prática guiada',
-    xp: 25 + i * 5,
-    origem: 'ia',
-    desafio: `Resolve um problema real de ${curso.nome} com entrada, validação e saída limpa.`,
-    dicaTutor: 'Divide o problema em 3 passos: entrada, condição e resultado.'
-  }))
+  const desafio = desafioNativoCurso(curso)
+  return Array.from({ length: quantidade }, (_, i) =>
+    sanitizarLicaoParaCurso(
+      {
+        id: `${curso.id}-ia-local-${base}-${i + 1}`,
+        titulo: `Desafio ${curso.nome} #${i + 1}`,
+        tipo: 'Prática guiada',
+        xp: 25 + i * 5,
+        desafio,
+        dicaTutor: `Usa apenas a sintaxe nativa de ${curso.nome}.`
+      },
+      curso,
+      i
+    )
+  )
 }
 
 function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
@@ -121,7 +187,7 @@ function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
       mascoteState: 'enthusiastic',
       feedback:
         `Resumo de "${tema}" (${curso.nome}):\n` +
-        `1. Identifica os dados de entrada e o tipo esperado.\n` +
+        `1. Identifica os dados de entrada e o tipo nativo de ${curso.nome}.\n` +
         `2. Aplica a regra principal (condição, ciclo ou função).\n` +
         `3. Valida a saída antes de avançar.`,
       proximaDica: 'Testa um caso simples no editor livre para confirmar a lógica.'
@@ -162,7 +228,9 @@ function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
 export function obterPacoteLocal(cursoId) {
   const curso = courseById(cursoId)
   const cache = readCache(curso.id)
-  const extrasIa = Array.isArray(cache?.licoes) ? cache.licoes : []
+  const extrasIa = Array.isArray(cache?.licoes)
+    ? cache.licoes.map((l, idx) => sanitizarLicaoParaCurso(l, curso, idx))
+    : []
   const licoesCombinadas = obterLicoes(curso.id, extrasIa)
   const exerciciosIa = Array.isArray(cache?.exercicios) ? cache.exercicios : []
 
@@ -214,14 +282,12 @@ export async function gerarPacoteCursoIa({
         ? data.lessons
         : []
 
-    const licoesIa = listaBruta.map((l, idx) => ({
-      ...l,
-      id: l.id || `${curso.id}-ia-${Date.now()}-${idx}`,
-      origem: 'ia'
-    }))
+    const licoesIa = listaBruta.map((l, idx) => sanitizarLicaoParaCurso(l, curso, idx))
     const exerciciosIa = Array.isArray(data?.exercicios) ? data.exercicios : []
 
-    const anteriores = Array.isArray(cache?.licoes) ? cache.licoes : []
+    const anteriores = Array.isArray(cache?.licoes)
+      ? cache.licoes.map((l, idx) => sanitizarLicaoParaCurso(l, curso, idx))
+      : []
     const mapa = new Map()
     for (const item of [...anteriores, ...licoesIa]) {
       mapa.set(item.id, item)
@@ -240,7 +306,9 @@ export async function gerarPacoteCursoIa({
     }
   } catch (err) {
     const motivo = err?.cause?.message || err?.message || 'Erro desconhecido'
-    const anteriores = Array.isArray(cache?.licoes) ? cache.licoes : []
+    const anteriores = Array.isArray(cache?.licoes)
+      ? cache.licoes.map((l, idx) => sanitizarLicaoParaCurso(l, curso, idx))
+      : []
     const extrasLocal = anteriores.length > 0 ? [] : gerarLicoesFallback(curso.id, quantidade)
 
     if (extrasLocal.length > 0) {
@@ -303,6 +371,7 @@ export async function avaliarExercicioIa({
 export function limparCacheCursoIa(cursoId) {
   try {
     localStorage.removeItem(`${CACHE_PREFIX}${cursoId}`)
+    localStorage.removeItem(`duocode_ia_pack_v1_${cursoId}`)
   } catch {
     // Ignora
   }

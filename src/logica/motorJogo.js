@@ -87,21 +87,29 @@
     distractores: ['inteiro total = 0', 'leia(nome)', 'fimpara'],
     opcoesErradas: ['Usar System.out.println obrigatório', 'Importar pacotes npm']
   }
-};
+}
+
+function normalizarIdCurso(cursoId = '', cursoNome = '') {
+  const id = String(cursoId || '').trim().toLowerCase()
+  if (PERFIS_CURSO[id]) return id
+  const chave = `${id} ${String(cursoNome || '').toLowerCase()}`
+  if (chave.includes('c#') || chave.includes('csharp') || chave.includes('.net')) return 'csharp'
+  if (chave.includes('python') || id === 'py') return 'python'
+  if (chave.includes('typescript') || id === 'ts') return 'ts'
+  if (chave.includes('javascript') || id === 'js') return 'js'
+  if (chave.includes('java') && !chave.includes('javascript')) return 'java'
+  if (chave.includes('c++') || chave.includes('cpp')) return 'cpp'
+  if (id === 'c') return 'c'
+  if (chave.includes('sql')) return 'sql'
+  if (chave.includes('html')) return 'html'
+  if (chave.includes('css')) return 'css'
+  if (id === 'portugol' || chave.includes('portugol') || chave.includes('pseudoc')) return 'portugol'
+  return ''
+}
 
 function resolverPerfilCurso(cursoId = '', cursoNome = '') {
-  const chave = `${cursoId} ${cursoNome}`.toLowerCase();
-  if (chave.includes('c#') || chave.includes('csharp') || chave.includes('.net')) return PERFIS_CURSO.csharp;
-  if (chave.includes('python') || chave === 'py') return PERFIS_CURSO.python;
-  if (chave.includes('typescript') || chave === 'ts') return PERFIS_CURSO.ts;
-  if (chave.includes('javascript') || chave === 'js') return PERFIS_CURSO.js;
-  if (chave.includes('java') && !chave.includes('javascript')) return PERFIS_CURSO.java;
-  if (chave.includes('c++') || chave.includes('cpp')) return PERFIS_CURSO.cpp;
-  if (chave.trim() === 'c') return PERFIS_CURSO.c;
-  if (chave.includes('sql')) return PERFIS_CURSO.sql;
-  if (chave.includes('html')) return PERFIS_CURSO.html;
-  if (chave.includes('css')) return PERFIS_CURSO.css;
-  if (chave.includes('portugol') || chave.includes('pseudoc')) return PERFIS_CURSO.portugol;
+  const chave = normalizarIdCurso(cursoId, cursoNome)
+  if (chave && PERFIS_CURSO[chave]) return PERFIS_CURSO[chave]
 
   return {
     comentario: '//',
@@ -110,46 +118,62 @@ function resolverPerfilCurso(cursoId = '', cursoNome = '') {
     tokensBase: [cursoNome || 'Linguagem', 'sintaxe', 'válida'],
     distractores: ['// bloco incorreto', '/* fora do escopo */'],
     opcoesErradas: ['Apagar todas as variáveis do projeto', 'Fechar o servidor sem guardar o ficheiro']
-  };
+  }
+}
+
+function contemPseudocodigoPortugol(texto = '') {
+  return /\b(escreva|leia|cadeia|inteiro|real|logico|caracter|funcao\s+inicio|fimpara|fimenquanto)\b/i.test(
+    String(texto || '')
+  )
 }
 
 function tokenizarDesafio(texto = '', perfil) {
-  const limpo = String(texto || '').trim();
-  const codigoMatch = limpo.match(/`([^`]+)`/);
-  const base = codigoMatch ? codigoMatch[1].trim() : limpo;
+  const limpo = String(texto || '').trim()
+  const codigoMatch = limpo.match(/`([^`]+)`/)
+  const base = codigoMatch ? codigoMatch[1].trim() : limpo
   const tokens = base
     .replace(/[(),;{}[\]]/g, ' ')
     .split(/\s+/)
-    .filter(Boolean);
-  if (tokens.length >= 3) return tokens.slice(0, 5);
-  return perfil.tokensBase;
+    .filter(Boolean)
+  if (tokens.length >= 3) return tokens.slice(0, 5)
+  return perfil.tokensBase
 }
 
 function baralhar(lista) {
-  const copia = [...lista];
+  const copia = [...lista]
   for (let i = copia.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copia[i], copia[j]] = [copia[j], copia[i]];
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copia[i], copia[j]] = [copia[j], copia[i]]
   }
-  return copia;
+  return copia
 }
 
 export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnteriores = [], cursoId = '') {
-  const perfil = resolverPerfilCurso(cursoId, cursoNome);
-  const titulo = licao?.titulo || 'Lição';
-  const explicacao = licao?.texto || `Pratica ${cursoNome} com sintaxe real.`;
-  const desafio = licao?.desafio || perfil.saida;
-  const dica = licao?.dica || `Usa a sintaxe nativa de ${cursoNome}.`;
-  const baseId = licao?.id || 'licao';
+  const chaveCurso = normalizarIdCurso(cursoId, cursoNome)
+  const perfil = resolverPerfilCurso(cursoId, cursoNome)
+  const titulo = licao?.titulo || 'Lição'
+  const explicacaoBruta = licao?.texto || `Pratica ${cursoNome} com sintaxe real.`
+  const desafioBruto = licao?.desafio || perfil.saida
 
-  const blocosCorretos = tokenizarDesafio(desafio, perfil);
+  const contaminado = chaveCurso !== 'portugol' && (
+    contemPseudocodigoPortugol(desafioBruto) || contemPseudocodigoPortugol(explicacaoBruta)
+  )
+
+  const explicacao = contaminado
+    ? `Pratica ${cursoNome} com sintaxe nativa e exemplos reais.`
+    : explicacaoBruta
+  const desafio = contaminado ? perfil.saida : desafioBruto
+  const dica = licao?.dica || `Usa a sintaxe nativa de ${cursoNome}.`
+  const baseId = licao?.id || 'licao'
+
+  const blocosCorretos = tokenizarDesafio(desafio, perfil)
   const bancoBlocos = baralhar([
     ...blocosCorretos,
     ...perfil.distractores.slice(0, Math.max(2, 6 - blocosCorretos.length))
-  ]);
+  ])
 
-  const prefixoComentario = perfil.comentario === '<!--' ? '<!-- ' : `${perfil.comentario} `;
-  const sufixoComentario = perfil.comentario === '/*' ? ' */' : perfil.comentario === '<!--' ? ' -->' : '';
+  const prefixoComentario = perfil.comentario === '<!--' ? '<!-- ' : `${perfil.comentario} `
+  const sufixoComentario = perfil.comentario === '/*' ? ' */' : perfil.comentario === '<!--' ? ' -->' : ''
 
   const passos = [
     {
@@ -166,8 +190,8 @@ export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnter
       id: `${baseId}-p2`,
       tipo: 'lacuna',
       prompt: `Completa a lacuna em ${cursoNome} para: "${desafio}"`,
-      prefixo: prefixoComentario,
-      sufixo: sufixoComentario,
+      prefixo: '',
+      sufixo: '',
       opcoes: baralhar([
         blocosCorretos[0] || perfil.exemploVar,
         perfil.distractores[0] || 'erro_sintaxe'
@@ -193,11 +217,13 @@ export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnter
       dica,
       xp: 20
     }
-  ];
+  ]
 
   const errosDoCurso = (errosAnteriores || []).filter(
-    (err) => !err?.cursoId || !cursoId || err.cursoId === cursoId
-  );
+    (err) =>
+      (!err?.cursoId || !chaveCurso || normalizarIdCurso(err.cursoId, '') === chaveCurso) &&
+      (chaveCurso === 'portugol' || !contemPseudocodigoPortugol(err?.prompt || err?.respostaCorreta || ''))
+  )
 
   if (errosDoCurso.length > 0) {
     const revisao = {
@@ -205,38 +231,37 @@ export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnter
       cursoId: cursoId || errosDoCurso[0].cursoId,
       id: `rev-${errosDoCurso[0].id}`,
       ehRevisao: true
-    };
-    return [revisao, ...passos];
+    }
+    return [revisao, ...passos]
   }
 
-  return passos;
+  return passos
 }
 
 export function validarPassoLocal(passo, resposta) {
   if (passo.tipo === 'escolha' || passo.tipo === 'lacuna') {
-    const acertou = String(resposta || '').trim() === String(passo.respostaCorreta).trim();
+    const acertou = String(resposta || '').trim() === String(passo.respostaCorreta).trim()
     return {
       acertou,
       feedback: acertou
         ? 'Boa! Resposta certa e sem hesitar.'
         : `Quase. Observa a dica: ${passo.dica}`
-    };
+    }
   }
 
   if (passo.tipo === 'ordenar') {
-    const arrResp = Array.isArray(resposta) ? resposta : [];
-    const arrEsperado = Array.isArray(passo.respostaCorreta) ? passo.respostaCorreta : [];
+    const arrResp = Array.isArray(resposta) ? resposta : []
+    const arrEsperado = Array.isArray(passo.respostaCorreta) ? passo.respostaCorreta : []
     const acertou =
       arrResp.length === arrEsperado.length &&
-      arrResp.every((v, idx) => v === arrEsperado[idx]);
+      arrResp.every((v, idx) => v === arrEsperado[idx])
     return {
       acertou,
       feedback: acertou
         ? 'Sequência perfeita!'
         : `A ordem não bateu certo. Dica: ${passo.dica}`
-    };
+    }
   }
 
   return null;
 }
-
