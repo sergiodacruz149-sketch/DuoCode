@@ -218,7 +218,7 @@ export default function SessaoJogo({
           </button>
         ) : (
           <button type="button" className="btn-continuar" onClick={avancar}>
-            Continuar â†’
+            Continuar →
           </button>
         )}
       </footer>
