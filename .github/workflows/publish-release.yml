@@ -1,0 +1,60 @@
+$wfDir = "C:\Users\12\Documents\GitHub\DuoCode\.github\workflows"
+New-Item -ItemType Directory -Path $wfDir -Force | Out-Null
+Set-Content -Path "$wfDir\publish-release.yml" -Encoding UTF8 -Value @'
+name: Publish DuoCode Release Asset
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Workflow run ID com o artifact"
+        required: true
+        default: "52515816187"
+      artifact_name:
+        description: "Nome do artifact no Actions"
+        required: true
+        default: "DuoCode-debug-apk"
+      release_tag:
+        description: "Tag da release alvo"
+        required: true
+        default: "latest"
+      asset_name:
+        description: "Nome final do ficheiro (ex.: DuoCode-latest.apk ou DuoCode-Setup.exe)"
+        required: true
+        default: "DuoCode-latest.apk"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar artifact e preparar binário
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          ARTIFACT_NAME: ${{ inputs.artifact_name }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          rm -rf work && mkdir -p work/artifact
+          gh run download "$RUN_ID" -R "${{ github.repository }}" -n "$ARTIFACT_NAME" -D work/artifact
+          FILE_PATH=$(find work/artifact -type f \( -iname "*.apk" -o -iname "*.exe" -o -iname "*.zip" \) | head -n 1)
+          test -n "$FILE_PATH"
+          cp "$FILE_PATH" "work/$ASSET_NAME"
+          sha256sum "work/$ASSET_NAME"
+
+      - name: Publicar ou atualizar asset na release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ASSET_NAME: ${{ inputs.asset_name }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$RELEASE_TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" -R "${{ github.repository }}" --title "$RELEASE_TAG" --notes "Release automatizada"
+          fi
+          gh release upload "$RELEASE_TAG" "work/$ASSET_NAME" -R "${{ github.repository }}" --clobber
+'@
