@@ -1,0 +1,20 @@
+﻿{
+  "releaseTag": "latest",
+  "repositoryPrivateFallback": "mediafire",
+  "downloads": {
+    "android": {
+      "fileName": "DuoCode-latest.apk",
+      "bytes": 65269889,
+      "sha256": "A4B003F8AC1BA9F21970D5C64FD5FCDAE4D83CDEF38287A11C50B35ABF8BD8B7",
+      "githubReleaseAsset": "https://github.com/sergiodacruz149-sketch/DuoCode/releases/tag/latest",
+      "mediafireUrl": "https://download1584.mediafire.com/nb827ve7frtg4GCqkBAmfnxOr_ID4pouwuI_AzCupkWsNCx2wtLobVrndTF4dc2LTTVXZgc-fLl5NItYHb5ck1lGTbMLl8Yx3obtyAVkUbOYKLLo6OgsJ3vyhFUfEHFM4ZFbD3JrJNmUx9k0HDBj9Itnk7IRmlxkveTSnBKZ1LiPM4cP/cp37qhhhve4nnya/DuoCode-latest.apk"
+    },
+    "windows": {
+      "fileName": "DuoCode Setup 1.0.0.exe",
+      "bytes": 82129971,
+      "sha256": "6ACCC106DA9D2493107602DF60876E80B8452DE5F2808B2E8250B8B516A69C5B",
+      "githubReleaseAsset": "https://github.com/sergiodacruz149-sketch/DuoCode/releases/tag/latest",
+      "mediafireUrl": "https://download1335.mediafire.com/jr4n2f14lgagFlibAbanGTy14VLlkj70Oy_T46HGebJOtJg4G4KEz_36c8JBmAWNG0IzVb12igrKfdOjjNYVLyrG-AYrsBqlIQu_JyRAGs8yaVOK2_HiXe7zvK23WA-rUiQxlOAxaw7GBsDyrGCww4rR4b7ij8CW8_vYz7RkUzK1EAcX/3qytoxyaf69q8f5/DuoCode+Setup+1.0.0.exe"
+    }
+  }
+}
