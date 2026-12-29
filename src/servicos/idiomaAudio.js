@@ -691,6 +691,7 @@ export function falarMascote(texto, opts = {}) {
   const blocos = dividirEmBlocos(texto, 220)
 
   if (!vozAtiva || blocos.length === 0 || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    try { tocarSomJogo('aviso', vozAtiva) } catch {}
     onEnd?.()
     return
   }
@@ -729,7 +730,8 @@ export function falarMascote(texto, opts = {}) {
     utter.pitch = 1.0
 
     let avancou = false
-    const watchdog = setTimeout(() => {
+    const fallbackSemVozWebView = () => { try { tocarSomJogo('clique', vozAtiva) } catch {} }
+    const watchdog = setTimeout(() => { if (!iniciou) fallbackSemVozWebView();
       if (avancou || sessaoId !== _sessaoFalaId) return
       avancou = true
       falarProximo()

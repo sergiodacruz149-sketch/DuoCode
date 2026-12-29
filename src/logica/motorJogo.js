@@ -1,4 +1,28 @@
-﻿const PERFIS_CURSO = {
+const PERFIS_CURSO = {
+  ciberseguranca: {
+    comentario: '#',
+    saida: 'Princ?pio do menor privil?gio e MFA ativo',
+    exemploVar: 'MFA + TLS 1.3 + backups offline',
+    tokensBase: ['Confidencialidade', 'Integridade', 'Disponibilidade'],
+    distractores: ['Senha padr?o admin123', 'Desativar firewall', 'Expor porta 22 p?blica'],
+    opcoesErradas: ['Apagar todas as vari?veis do projeto', 'Fechar o servidor sem guardar o ficheiro']
+  },
+  docker: {
+    comentario: '#',
+    saida: 'FROM node:20-alpine && CMD ["node", "server.js"]',
+    exemploVar: 'WORKDIR /app',
+    tokensBase: ['FROM', 'WORKDIR', 'COPY', 'CMD'],
+    distractores: ['chmod 777 /', 'RUN rm -rf /var', 'EXPOSE 23'],
+    opcoesErradas: ['Apagar todas as vari?veis do projeto', 'Fechar o servidor sem guardar o ficheiro']
+  },
+  redes: {
+    comentario: '#',
+    saida: 'DNS -> TLS -> Gateway -> Destino',
+    exemploVar: 'CIDR 192.168.1.0/24',
+    tokensBase: ['IP', 'M?scara', 'Gateway', 'DNS'],
+    distractores: ['Loop de broadcast sem STP', 'IP duplicado na VLAN'],
+    opcoesErradas: ['Apagar todas as vari?veis do projeto', 'Fechar o servidor sem guardar o ficheiro']
+  },
   csharp: {
     comentario: '//',
     saida: 'Console.WriteLine("Olá, Mundo!");',
@@ -162,7 +186,8 @@ export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnter
   const explicacao = contaminado
     ? `Pratica ${cursoNome} com sintaxe nativa e exemplos reais.`
     : explicacaoBruta
-  const desafio = contaminado ? perfil.saida : desafioBruto
+  const ehCursoNaoCodigo = ['ciberseguranca', 'docker', 'redes'].includes(chaveCurso)
+  const desafio = contaminado || (ehCursoNaoCodigo && /escreve uma mensagem de boas-vindas/i.test(desafioBruto)) ? perfil.saida : desafioBruto
   const dica = licao?.dica || `Usa a sintaxe nativa de ${cursoNome}.`
   const baseId = licao?.id || 'licao'
 
