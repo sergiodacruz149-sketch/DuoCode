@@ -187,7 +187,7 @@ export function construirSessaoLicao(licao, cursoNome = 'JavaScript', errosAnter
     ? `Pratica ${cursoNome} com sintaxe nativa e exemplos reais.`
     : explicacaoBruta
   const ehCursoNaoCodigo = chaveCurso !== 'portugol';
-const SANITIZAR_QUALQUER_CURSO = /(escreve uma mensagem de boas-vindas|programar [e?] dar instru[c?][o?]es|// bloco incorreto|apagar todas as vari[a?]veis|fechar o servidor sem guardar)/i;
+const SANITIZAR_QUALQUER_CURSO = new RegExp('escreve uma mensagem de boas-vindas|programar [e\u00e9] dar instru[c\u00e7][o\u00f5]es|\/\/ bloco incorreto|apagar todas as vari[a\u00e1]veis|fechar o servidor sem guardar', 'i');
   const desafio = (contaminado || SANITIZAR_QUALQUER_CURSO.test(desafioBruto)) ? perfil.saida : desafioBruto
   const dica = licao?.dica || `Usa a sintaxe nativa de ${cursoNome}.`
   const baseId = licao?.id || 'licao'
