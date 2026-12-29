@@ -700,8 +700,48 @@ function tocarBridgeNativoTTS(texto, idioma) {
   } catch {}
   return false;
 }
+
+const KEY_PERM_VOZ = 'duocode_tts_permiso_v1'
+export function obterPermissaoVoz() {
+  try {
+    return localStorage.getItem(KEY_PERM_VOZ) || 'pending'
+  } catch {
+    return 'pending'
+  }
+}
+export function definirPermissaoVoz(estado) {
+  try {
+    localStorage.setItem(KEY_PERM_VOZ, estado)
+  } catch {}
+}
+export async function solicitarPermissaoVoz() {
+  const atual = obterPermissaoVoz()
+  if (atual === 'granted') return true
+  if (atual === 'denied') return false
+  if (typeof window === 'undefined') return false
+  const ok = typeof window.confirm === 'function'
+    ? window.confirm('Permitir que o DuoCode ative e integre os pacotes de voz e ?udio do mentor?')
+    : true
+  definirPermissaoVoz(ok ? 'granted' : 'denied')
+  if (ok) {
+    try {
+      if (typeof window.speechSynthesis !== 'undefined') {
+        window.speechSynthesis.getVoices?.()
+      }
+      if (window.AndroidTTS && typeof window.AndroidTTS.init === 'function') {
+        window.AndroidTTS.init()
+      }
+    } catch {}
+  }
+  return ok
+}
+
 export function falarMascote(texto, opts = {}) {
-  const { idioma = 'pt-PT', vozAtiva = true, onStart, onEnd } = opts
+  const { idioma = 'pt-PT', vozAtiva = true, exigirPermissao = true, onStart, onEnd } = opts
+  if (vozAtiva && exigirPermissao && obterPermissaoVoz() === 'denied') {
+    onEnd?.()
+    return
+  }
   const blocos = dividirEmBlocos(texto, 220)
 
   if (!vozAtiva || blocos.length === 0 || typeof window === 'undefined' || !('speechSynthesis' in window)) {
