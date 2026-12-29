@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AgeGate15Plus } from '../AgeGate15Plus.jsx';
 import { construirSessaoLicao, validarPassoLocal } from '../logica/motorJogo.js';
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js';
+import { tocarSomJogo } from '../servicos/idiomaAudio.js';
 
 export default function SessaoJogo({
   cursoId,
@@ -65,18 +66,19 @@ export default function SessaoJogo({
         resultado = {
           acertou: temCodigo,
           feedback: temCodigo
-            ? `${aval.feedback} (Validado localmente por ter cÃ³digo estruturado.)`
-            : 'Escreve pelo menos uma linha de cÃ³digo antes de verificar.'
+            ? `${aval.feedback} (Validado localmente por ter c\u00f3digo estruturado.)`
+            : 'Escreve pelo menos uma linha de c\u00f3digo antes de verificar.'
         };
       } else {
         resultado = {
           acertou: Boolean(aval.aprovado),
-          feedback: aval.feedback || (aval.aprovado ? 'CÃ³digo aprovado!' : 'RevÃª o cÃ³digo.')
+          feedback: aval.feedback || (aval.aprovado ? 'C\u00f3digo aprovado!' : 'Rev\u00ea o c\u00f3digo.')
         };
       }
     }
 
     if (resultado.acertou) {
+      try { tocarSomJogo('acerto', true); } catch {}
       const bonusCombo = combo >= 2 ? 5 : 0;
       setCombo((c) => c + 1);
       setXpGanho((x) => x + (passo.xp || 10) + bonusCombo);
@@ -86,6 +88,7 @@ export default function SessaoJogo({
       }
     } else {
       setCombo(0);
+      try { tocarSomJogo('erro', true); } catch {}
       setErrosSessao((e) => e + 1);
       setFeedback({ ok: false, texto: resultado.feedback });
       onRegistarErro?.(passo);

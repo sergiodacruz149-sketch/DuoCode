@@ -686,6 +686,20 @@ function dividirEmBlocos(texto, maxLen = 220) {
   return blocos
 }
 
+function tocarBridgeNativoTTS(texto, idioma) {
+  try {
+    if (typeof window === 'undefined') return false;
+    if (window.AndroidTTS && typeof window.AndroidTTS.speak === 'function') {
+      window.AndroidTTS.speak(String(texto || ''), String(idioma || 'pt-PT'));
+      return true;
+    }
+    if (window.webkit?.messageHandlers?.tts?.postMessage) {
+      window.webkit.messageHandlers.tts.postMessage({ texto: String(texto || ''), idioma: String(idioma || 'pt-PT') });
+      return true;
+    }
+  } catch {}
+  return false;
+}
 export function falarMascote(texto, opts = {}) {
   const { idioma = 'pt-PT', vozAtiva = true, onStart, onEnd } = opts
   const blocos = dividirEmBlocos(texto, 220)
@@ -730,7 +744,10 @@ export function falarMascote(texto, opts = {}) {
     utter.pitch = 1.0
 
     let avancou = false
-    const fallbackSemVozWebView = () => { try { tocarSomJogo('clique', vozAtiva) } catch {} }
+    const fallbackSemVozWebView = () => {
+      if (tocarBridgeNativoTTS(trecho, utter.lang)) return;
+      try { tocarSomJogo('aviso', vozAtiva); } catch {}
+    }
     const watchdog = setTimeout(() => { if (!iniciou) fallbackSemVozWebView();
       if (avancou || sessaoId !== _sessaoFalaId) return
       avancou = true
