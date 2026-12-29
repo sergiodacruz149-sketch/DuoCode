@@ -37,7 +37,7 @@ const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
       "Se o Android pedir permissão, ativa 'Instalar apps desconhecidos' no navegador ou gestor de ficheiros.",
       "Caso já tenhas uma versão antiga instalada, desinstala primeiro se o ícone ficar em cache.",
     ],
-    url: "https://download1586.mediafire.com/xfm6j55v7mbgt7NRk8KeXn2PD7b-_v8436GFEu3xkBS0nWStkh_P8UmA0w-p6f7hnv1GGlMppSc8NhT4jtz3j99sWVuKAMYejRs7Yg-UZLin6ddA-8o96pXj1N6rVjTJHFUT3Y7tVQLpvYl8Xcbk1Hzg92pg1_lRP72ao3ykHTAFt5o5/yx7xbog684vbd5v/DuoCode.apk",
+    url: APK_DIRECT_URL,
   },
   exe: {
     key: "exe",
@@ -56,7 +56,7 @@ const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
       "No Windows SmartScreen, se aparecer aviso por ser um instalador independente, clica em 'Mais informações' -> 'Executar mesmo assim'.",
       "Confirma que o ficheiro descarregado é o DuoCode Setup 1.0.0.exe antes de abrir.",
     ],
-    url: "https://download1335.mediafire.com/jiqjr8ggv80gx6A1uJ8iGJvyxi9jOMGai2eireypY1vgvhinlHuMNTLch82gAmKuhZ8M9wAgAf-LW3Gn5msrgXoqnuz3juoQ1x-cw5YYBwrBMtlsyQ2kWeq9Tr6zz1lvRt67Tolab0bIm8ZhoUCuvSqVW1GRi9KRZ1k_xu-o-D78J4WF/q43l1u7tx7am98i/DuoCode+Setup+1.0.0.exe",
+    url: CMD_DIRECT_URL,
   },
   ipa: {
     key: "ipa",
@@ -65,7 +65,7 @@ const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
     badge: "Em breve",
     headline: "Versão iOS em preparação",
     summary:
-      "O pacote .IPA assinado ainda não está publicado no MediaFire. Enquanto isso, podes usar o DuoCode como atalho no iPhone.",
+      "O pacote .IPA assinado ainda não está publicado para download direto. Enquanto isso, podes usar o DuoCode como atalho no iPhone.",
     highlights: [
       "Abre o site no Safari em https://duo-code-liard.vercel.app/",
       "Toca em Partilhar -> Adicionar ao Ecrã Principal",
@@ -292,7 +292,7 @@ export function DuoCodeDownloadBubble() {
                       textAlign: "left",
                     }}
                   >
-                    <span>{item.label}</span>
+                    <span><span aria-hidden="true" style={{ marginRight: 6 }}>↓</span>{item.label}</span>
                     <span style={{ fontSize: 12, opacity: 0.92 }}>
                       {item.disabled ? "Em breve" : "Ver info →"}
                     </span>
@@ -497,3 +497,7 @@ export function DuoCodeDownloadBubble() {
     </>
   );
 }
+
+
+
+

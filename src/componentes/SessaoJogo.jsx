@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { AgeGate15Plus } from '../AgeGate15Plus.jsx';
 import { construirSessaoLicao, validarPassoLocal } from '../logica/motorJogo.js';
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js';
@@ -16,8 +16,8 @@ export default function SessaoJogo({
   onSair
 }) {
   const passos = useMemo(
-    () => construirSessaoLicao(licao, cursoNome, errosAnteriores),
-    [licao, cursoNome, errosAnteriores]
+    () => construirSessaoLicao(licao, cursoNome, errosAnteriores, cursoId),
+    [licao, cursoNome, errosAnteriores, cursoId]
   );
 
   const [indice, setIndice] = useState(0);
@@ -60,18 +60,18 @@ export default function SessaoJogo({
       setAvaliando(false);
 
       if (aval.offline) {
-        // Fallback local rápido se não houver rede/IA no momento
+        // Fallback local rÃ¡pido se nÃ£o houver rede/IA no momento
         const temCodigo = codigo.trim().length >= 8;
         resultado = {
           acertou: temCodigo,
           feedback: temCodigo
-            ? `${aval.feedback} (Validado localmente por ter código estruturado.)`
-            : 'Escreve pelo menos uma linha de código antes de verificar.'
+            ? `${aval.feedback} (Validado localmente por ter cÃ³digo estruturado.)`
+            : 'Escreve pelo menos uma linha de cÃ³digo antes de verificar.'
         };
       } else {
         resultado = {
           acertou: Boolean(aval.aprovado),
-          feedback: aval.feedback || (aval.aprovado ? 'Código aprovado!' : 'Revê o código.')
+          feedback: aval.feedback || (aval.aprovado ? 'CÃ³digo aprovado!' : 'RevÃª o cÃ³digo.')
         };
       }
     }
@@ -120,13 +120,13 @@ export default function SessaoJogo({
         <div className="barra-progresso">
           <div className="barra-fill" style={{ width: `${progressoPct}%` }} />
         </div>
-        <div className="sessao-vidas">❤️ {estadoJogo?.modoTreinoSemVidas ? '∞' : estadoJogo?.coracoes ?? 5}
-          {combo >= 2 && <span className="combo-badge">🔥 {combo}x</span>}
+        <div className="sessao-vidas">â¤ï¸ {estadoJogo?.modoTreinoSemVidas ? 'âˆž' : estadoJogo?.coracoes ?? 5}
+          {combo >= 2 && <span className="combo-badge">ðŸ”¥ {combo}x</span>}
         </div>
       </header>
 
       <main className="sessao-corpo">
-        {passo.ehRevisao && <span className="tag-revisao">Revisão de erro</span>}
+        {passo.ehRevisao && <span className="tag-revisao">RevisÃ£o de erro</span>}
         <h2 className="sessao-prompt">{passo.prompt}</h2>
         {passo.contexto && <p className="sessao-contexto">{passo.contexto}</p>}
 
@@ -190,7 +190,7 @@ export default function SessaoJogo({
             value={codigo}
             disabled={Boolean(feedback) || avaliando}
             onChange={(e) => setCodigo(e.target.value)}
-            placeholder="Escreve a tua solução aqui..."
+            placeholder="Escreve a tua soluÃ§Ã£o aqui..."
           />
         )}
       </main>
@@ -199,7 +199,7 @@ export default function SessaoJogo({
         <div className="rodape-texto">
           {feedback ? (
             <>
-              <strong>{feedback.ok ? '✓ Correto!' : '✕ Atenção'}</strong>
+              <strong>{feedback.ok ? 'âœ“ Correto!' : 'âœ• AtenÃ§Ã£o'}</strong>
               <p>{feedback.texto}</p>
             </>
           ) : (
@@ -218,10 +218,11 @@ export default function SessaoJogo({
           </button>
         ) : (
           <button type="button" className="btn-continuar" onClick={avancar}>
-            Continuar →
+            Continuar â†’
           </button>
         )}
       </footer>
     </div>
   );
 }
+
