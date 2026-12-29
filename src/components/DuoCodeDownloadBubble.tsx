@@ -19,8 +19,8 @@ const SNOOZE_KEY = "duocode_ad_snooze_until_v1";
 const DOWNLOADED_KEY = "duocode_ad_downloaded_v1";
 const SNOOZE_MS = 5 * 60 * 1000;
 
-const APK_DIRECT_URL = "https://download1584.mediafire.com/nb827ve7frtg4GCqkBAmfnxOr_ID4pouwuI_AzCupkWsNCx2wtLobVrndTF4dc2LTTVXZgc-fLl5NItYHb5ck1lGTbMLl8Yx3obtyAVkUbOYKLLo6OgsJ3vyhFUfEHFM4ZFbD3JrJNmUx9k0HDBj9Itnk7IRmlxkveTSnBKZ1LiPM4cP/cp37qhhhve4nnya/DuoCode-latest.apk";
-const CMD_DIRECT_URL = "https://download1335.mediafire.com/jr4n2f14lgagFlibAbanGTy14VLlkj70Oy_T46HGebJOtJg4G4KEz_36c8JBmAWNG0IzVb12igrKfdOjjNYVLyrG-AYrsBqlIQu_JyRAGs8yaVOK2_HiXe7zvK23WA-rUiQxlOAxaw7GBsDyrGCww4rR4b7ij8CW8_vYz7RkUzK1EAcX/3qytoxyaf69q8f5/DuoCode+Setup+1.0.0.exe";
+const APK_DIRECT_URL = "https://download1584.mediafire.com/7exd181d7zxgFj-2FLnAPARIVh2sj5Y_ZFQEUSBBlq_L1FjRkyQXnHKCtb3fZzxN2b2KXriEFmbjKJlh8DOM62fY-1ZKsYCXWsq9x_wkFiSVikW1Tml8XGQfpN-f2WUPT7lpT4eaYLsCwcfFkHCZuD0dKuDUfLh2ZHU0o8gNLiMniw/cp37qhhhve4nnya/DuoCode-latest.apk";
+const CMD_DIRECT_URL = "https://download1335.mediafire.com/6xr0jd887d0gckIRT2MdtMatqOX7yeKI71562SFQgmI0esbfpaUCqWjTd7k0jaFMbkvT3SIs3uTMLgL88Ei55b-j_2PM0viuTKHwndDe-w6iudiBoqqT8LRLJhmMJtXXcWB2MTJBZS3ci4x5OKiv3m6giEb87TV2GW8USC4O5OkOjw/3qytoxyaf69q8f5/DuoCode+Setup+1.0.0.exe";
 
 const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
   apk: {
