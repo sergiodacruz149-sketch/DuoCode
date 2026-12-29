@@ -1,6 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { OwlMascot } from './OwlMascot.jsx'
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js'
+import {
+  lerEstadoBloqueio,
+  registarTentativaTutor,
+  anexarAvisoPolitica
+} from '../servicos/politicaTutor.js'
 import {
   IDIOMAS_10,
   t,
@@ -9,10 +14,14 @@ import {
   tocarSomJogo
 } from '../servicos/idiomaAudio.js'
 
+const SAUDACAO_RE = /^(oi|ol[áa]|ei|e a[ií]|t[áa] a[ií]|bom dia|boa tarde|boa noite)[!.?]*$/i
+
 export default function TutorMascoteIa({
   curso,
   aulaAtual,
   codigoAtual,
+  ultimoExecucao,
+  usuarioId,
   estadoMascote,
   carregandoIa,
   idioma,
@@ -26,18 +35,23 @@ export default function TutorMascoteIa({
   const [pergunta, setPergunta] = useState('')
   const [aPensar, setAPensar] = useState(false)
   const [aFalar, setAFalar] = useState(false)
+  const inputRef = useRef(null)
+  const contaId = usuarioId || curso?.id || 'anon'
+
   const [mensagens, setMensagens] = useState(() => [
     {
       id: 'boas-vindas',
       autor: 'tutor',
-      texto: t(idioma, 'boasVindas')
+      texto: anexarAvisoPolitica(t(idioma, 'boasVindas'), idioma)
     }
   ])
 
   useEffect(() => {
     setMensagens((prev) =>
       prev.map((m) =>
-        m.id === 'boas-vindas' ? { ...m, texto: t(idioma, 'boasVindas') } : m
+        m.id === 'boas-vindas'
+          ? { ...m, texto: anexarAvisoPolitica(t(idioma, 'boasVindas'), idioma) }
+          : m
       )
     )
   }, [idioma])
@@ -47,6 +61,7 @@ export default function TutorMascoteIa({
   }, [])
 
   function falarTexto(texto) {
+    if (!vozAtiva) return
     falarMascote(texto, {
       idioma,
       vozAtiva,
@@ -55,51 +70,101 @@ export default function TutorMascoteIa({
     })
   }
 
+  function empurrarTutor(texto, score, som = 'aviso', mascote = 'thinking') {
+    const finalTexto = anexarAvisoPolitica(texto, idioma)
+    setMensagens((prev) => [
+      ...prev.slice(-7),
+      {
+        id: `t-${Date.now() + Math.random()}`,
+        autor: 'tutor',
+        texto: finalTexto,
+        ...(typeof score === 'number' ? { score } : {})
+      }
+    ])
+    setAPensar(false)
+    tocarSomJogo(som, somAtivo)
+    onEstadoMascoteChange?.(mascote, 3500)
+    falarTexto(finalTexto)
+  }
+
   async function enviarAoTutor(promptCustom, modo = 'duvida') {
     const texto = String(promptCustom ?? pergunta).trim()
     if (!texto || aPensar) return
 
     tocarSomJogo('clique', somAtivo)
+    if (vozAtiva && typeof window !== 'undefined' && window.speechSynthesis?.resume) {
+      try { window.speechSynthesis.resume() } catch {}
+    }
+
     const msgUser = { id: `u-${Date.now()}`, autor: 'user', texto }
     setMensagens((prev) => [...prev.slice(-7), msgUser])
     if (!promptCustom) setPergunta('')
+    inputRef.current?.blur?.()
+
+    const agora = Date.now()
+    const estadoLock = lerEstadoBloqueio(contaId)
+    if (estadoLock.bloqueadoAte > agora) {
+      const min = Math.max(1, Math.ceil((estadoLock.bloqueadoAte - agora) / 60000))
+      empurrarTutor(
+        `Conta bloqueada temporariamente. Tenta novamente em ${min} minuto(s).`,
+        undefined,
+        'erro',
+        'bugPanic'
+      )
+      return
+    }
 
     setAPensar(true)
     onEstadoMascoteChange?.('thinking', 0)
 
+    if (modo === 'duvida' && SAUDACAO_RE.test(texto)) {
+      const tentativa = registarTentativaTutor(contaId, agora)
+      const extra = tentativa.acabouDeBloquear
+        ? `\n\nConta bloqueada por ${tentativa.minutos} minutos após 5 tentativas.`
+        : ''
+      empurrarTutor(
+        `Oi! Estou no trilho ${curso?.nome || 'ativo'} (${aulaAtual?.titulo || 'fase atual'}). Diz o que queres testar ou resolver.${extra}`,
+        undefined,
+        'clique',
+        'enthusiastic'
+      )
+      return
+    }
+
+    const resumoExec = ultimoExecucao
+      ? `\n[Compilador: ok=${Boolean(ultimoExecucao.ok)} exit=${ultimoExecucao.exitCode ?? ''} stdout=${String(ultimoExecucao.stdout || '').slice(0, 300)} stderr=${String(ultimoExecucao.stderr || '').slice(0, 300)}]`
+      : ''
+
     const enunciado =
       modo === 'explicar'
-        ? `Explica em ${idioma} de forma simples e visual a fase "${aulaAtual?.titulo || 'atual'}".`
+        ? `Explica em ${idioma} de forma simples e visual a fase "${aulaAtual?.titulo || 'atual'}".${resumoExec}`
         : modo === 'bug'
-          ? `Encontra possíveis bugs ou armadilhas na fase "${aulaAtual?.titulo || 'atual'}" e responde em ${idioma}.`
-          : aulaAtual?.desafio || aulaAtual?.titulo || 'Exercício'
+          ? `Encontra possíveis bugs ou armadilhas na fase "${aulaAtual?.titulo || 'atual'}" e responde em ${idioma}.${resumoExec}`
+          : `${aulaAtual?.desafio || aulaAtual?.titulo || 'Exercício'}${resumoExec}`
 
     const res = await avaliarExercicioIa({
       cursoId: curso?.id || 'js',
       codigo: codigoAtual || '',
       enunciado,
       perguntaTutor: texto,
-      idioma
+      idioma,
+      ultimoExecucao
     })
 
-    const respostaFormatada = res.proximaDica
+    const tentativa = registarTentativaTutor(contaId, Date.now())
+    const baseResposta = res.proximaDica
       ? `${res.feedback}\n\n💡 ${t(idioma, 'proxPasso')}: ${res.proximaDica}`
       : res.feedback
+    const extraBloqueio = tentativa.acabouDeBloquear
+      ? `\n\nConta bloqueada por ${tentativa.minutos} minutos após 5 tentativas.`
+      : ''
 
-    setMensagens((prev) => [
-      ...prev.slice(-7),
-      {
-        id: `t-${Date.now() + 1}`,
-        autor: 'tutor',
-        texto: respostaFormatada,
-        score: res.ok ? res.pontuacao : undefined
-      }
-    ])
-
-    setAPensar(false)
-    tocarSomJogo(res.aprovado ? 'acerto' : 'aviso', somAtivo)
-    onEstadoMascoteChange?.(res.mascoteState || (res.ok ? 'excited' : 'bugPanic'), 3500)
-    falarTexto(respostaFormatada)
+    empurrarTutor(
+      `${baseResposta}${extraBloqueio}`,
+      res.ok ? res.pontuacao : undefined,
+      res.aprovado ? 'acerto' : 'aviso',
+      res.mascoteState || (res.ok ? 'excited' : 'bugPanic')
+    )
   }
 
   const ultimaRespostaTutor = [...mensagens].reverse().find((m) => m.autor === 'tutor')?.texto || ''
@@ -219,6 +284,7 @@ export default function TutorMascoteIa({
             }}
           >
             <input
+              ref={inputRef}
               value={pergunta}
               onChange={(e) => setPergunta(e.target.value)}
               placeholder={t(idioma, 'placeholderTutor')}
