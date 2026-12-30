@@ -35,12 +35,11 @@ export default function TrilhoCurso({
   return (
     <section className="duocode-trilho-wrap">
       <div className="duocode-hud">
-        <div className="hud-item">?? <strong>{estadoJogo?.ofensivaDias ?? 1}</strong> dias</div>
-        <div className="hud-item">
-          ?? <strong>{estadoJogo?.modoTreinoSemVidas ? '8' : estadoJogo?.coracoes ?? 5}</strong>/5
+        <div className="hud-item">🔥 <strong>{estadoJogo?.ofensivaDias ?? 1}</strong> dias</div>
+        <div className="hud-item">❤ <strong>{estadoJogo?.modoTreinoSemVidas ? '8' : estadoJogo?.coracoes ?? 5}</strong>/5
           {podePedirBonus && <button type="button" className="hud-btn" disabled={recompensandoVida} onClick={handlePedirVidaBonus}>{recompensandoVida ? '...' : avisoVida ? '+1 (' + avisoVida + ')' : '+1'}</button>}
         </div>
-        <div className="hud-item">? <strong>{estadoJogo?.xpTotal ?? 0}</strong> XP</div>
+        <div className="hud-item">⚡ <strong>{estadoJogo?.xpTotal ?? 0}</strong> XP</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button type="button" className="hud-btn" onClick={onToggleSom}>
             {estadoJogo?.somAtivo === false ? t(idioma, 'somOff') : t(idioma, 'somOn')}
@@ -57,11 +56,11 @@ export default function TrilhoCurso({
         )}
         {errosCount > 0 && (
           <button type="button" className="btn-secundario" onClick={onRevisarErros}>
-            ?? {errosCount}
+            ⚠ {errosCount}
           </button>
         )}
         <button type="button" className="btn-secundario" onClick={onAbrirEditor}>
-          ?? {t(idioma, 'abrirEditor')}
+          💻 {t(idioma, 'abrirEditor')}
         </button>
       </div>
 
@@ -96,7 +95,7 @@ export default function TrilhoCurso({
               <div className="no-meta">
                 <div className="no-titulo">{licao.titulo}</div>
                 <div className="no-sub">
-                  {cursoNome} � +{licao.xp || 20} XP{' '}
+                  {cursoNome} · +{licao.xp || 20} XP{' '}
                   {bloqueada
                     ? `� ${t(idioma, 'porDesbloquear')}`
                     : licao.origem === 'ia'
