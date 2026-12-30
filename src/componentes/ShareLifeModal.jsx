@@ -6,6 +6,64 @@ const APK_RELEASE_URL =
   import.meta.env.VITE_APK_DOWNLOAD_URL ||
   "https://github.com/sergiodacruz149-sketch/DuoCode/releases/latest/download/DuoCode.apk";
 
+const STYLES = `
+.dc-share-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(6px);
+}
+.dc-share-card {
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 22px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+  color: #f8fafc;
+  padding: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+.dc-share-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.dc-share-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+.dc-share-title { margin: 8px 0 4px; font-size: 19px; font-weight: 800; line-height: 1.25; }
+.dc-share-sub { margin: 0; font-size: 13px; color: #cbd5e1; }
+.dc-share-close { border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(30, 41, 59, 0.85); color: #f8fafc; border-radius: 10px; width: 34px; height: 34px; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+.dc-share-close:hover { background: #16a34a; border-color: #22c55e; }
+.dc-share-progress-wrap { margin-top: 14px; }
+.dc-share-progress-head { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: #e2e8f0; margin-bottom: 6px; }
+.dc-share-bar { height: 10px; width: 100%; border-radius: 999px; background: #1e293b; overflow: hidden; }
+.dc-share-bar-fill { height: 100%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.25s ease; }
+.dc-share-preview { margin-top: 14px; padding: 12px; border-radius: 14px; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(71, 85, 105, 0.45); font-size: 12px; line-height: 1.5; white-space: pre-line; color: #e2e8f0; }
+.dc-share-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dc-share-btn { border: 0; border-radius: 13px; padding: 11px 12px; font-size: 13px; font-weight: 700; color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.dc-share-btn:hover { filter: brightness(1.08); }
+.dc-btn-wa { background: #16a34a; }
+.dc-btn-fb { background: #2563eb; }
+.dc-btn-sms { background: #334155; }
+.dc-btn-more { background: linear-gradient(135deg, #7c3aed, #ec4899); }
+.dc-share-picker { margin-top: 10px; padding: 12px; border-radius: 14px; background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(168, 85, 247, 0.45); }
+.dc-share-picker-title { font-size: 12px; font-weight: 700; color: #f3e8ff; margin-bottom: 8px; }
+.dc-share-picker-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dc-share-copy { margin-top: 10px; width: 100%; border-radius: 13px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(30, 41, 59, 0.75); color: #f8fafc; padding: 10px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.dc-share-done { margin-top: 14px; padding: 14px; border-radius: 14px; text-align: center; font-weight: 800; font-size: 14px; background: rgba(16, 185, 129, 0.18); border: 1px solid rgba(52, 211, 153, 0.5); color: #a7f3d0; }
+`;
+
+function resolveGlobalShareLife(payload) {
+  if (typeof window !== "undefined" && typeof window.__duocodeResolveShareLife === "function") {
+    const fn = window.__duocodeResolveShareLife;
+    window.__duocodeResolveShareLife = null;
+    fn(payload);
+  }
+}
+
 export default function ShareLifeModal({
   open,
   onClose,
@@ -17,10 +75,12 @@ export default function ShareLifeModal({
   const [copied, setCopied] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [lastShareAt, setLastShareAt] = useState(0);
+  const [showMoreApps, setShowMoreApps] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setUnlocked(false);
+    setShowMoreApps(false);
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       setCount(saved && typeof saved.count === "number" ? Math.min(GOAL, Math.max(0, saved.count)) : 0);
@@ -30,104 +90,106 @@ export default function ShareLifeModal({
   }, [open]);
 
   const inviteMessage = useMemo(
-    () =>
-      [
-        "Estas a aprender programacao? Entra no DuoCode, criado por Sergio Da Cruz (DC)!",
-        "Treina logica, codigo e IA passo a passo no site ou instala ja o app Android (APK):",
-        "Baixar app (APK): " + APK_RELEASE_URL,
-        "Site oficial: " + shareUrl,
-      ].join("\n"),
+    () => [
+      "🔥 EstÃ¡s a curtir programaÃ§Ã£o? Vem subir de nÃ­vel no DuoCode (criado por SÃ©rgio Da Cruz / DC)! 🚀",
+      "💻 Desafios de lÃ³gica, cÃ³digo e IA com a Coruja Mentor â€” grÃ¡tis no site ou no Android:",
+      "📲 Baixar APK oficial: " + APK_RELEASE_URL,
+      "🌐 Jogar agora: " + shareUrl,
+    ].join("\n"),
     [shareUrl]
   );
 
   if (!open) return null;
 
-  const completeReward = () => {
+  const finishWithLife = (origem = "concluido") => {
     setUnlocked(true);
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
     onRewardLife?.();
-    if (typeof window !== "undefined" && window.__duocodeResolveShareLife) { window.__duocodeResolveShareLife({ concedida: true }); window.__duocodeResolveShareLife = null; }
+    resolveGlobalShareLife({ concedida: true, origem });
     setTimeout(() => {
       onClose?.();
       if (returnUrl && typeof window !== "undefined" && window.location.href !== returnUrl) {
-        window.history.replaceState(null, "", returnUrl);
+        try { window.history.replaceState(null, "", returnUrl); } catch {}
       }
-    }, 650);
+    }, 550);
   };
 
   const registerShare = () => {
     const now = Date.now();
-    if (now - lastShareAt < 1200 || unlocked) return;
+    if (now - lastShareAt < 1000 || unlocked) return;
     setLastShareAt(now);
     setCount((prev) => {
       const next = Math.min(GOAL, prev + 1);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ count: next, updatedAt: now })); } catch {}
-      if (next >= GOAL) completeReward();
+      if (next >= GOAL) finishWithLife("meta_5_5");
       return next;
     });
   };
 
-  const openExternal = (url) => {
-    window.open(url, "_blank", "noopener,noreferrer");
-    registerShare();
-  };
-
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
-  const facebookHref = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}&quote=${encodeURIComponent(inviteMessage)}`;
-  const smsHref = `sms:?body=${encodeURIComponent(inviteMessage)}`;
-
-  const handleNativeShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: "DuoCode", text: inviteMessage, url: shareUrl });
-        registerShare();
-        return;
-      } catch {}
-    }
-    openExternal(whatsappHref);
-  };
+  const openExternal = (url) => { window.open(url, "_blank", "noopener,noreferrer"); registerShare(); };
+  const whatsappHref = `https://wa.me/?text=`;
+  const facebookHref = `https://www.facebook.com/sharer/sharer.php?u=&quote=`;
+  const smsHref = `sms:?body=`;
+  const telegramHref = `https://t.me/share/url?url=&text=`;
+  const xHref = `https://twitter.com/intent/tweet?text=`;
 
   const handleCopyInvite = async () => {
-    try {
-      await navigator.clipboard.writeText(inviteMessage);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-      registerShare();
-    } catch {
-      openExternal(smsHref);
-    }
+    try { await navigator.clipboard.writeText(inviteMessage); setCopied(true); setTimeout(() => setCopied(false), 1800); registerShare(); }
+    catch { openExternal(smsHref); }
+  };
+
+  const handleAppPick = async (app) => {
+    if (app === "instagram") { try { await navigator.clipboard.writeText(inviteMessage); } catch {} setCopied(true); setTimeout(() => setCopied(false), 1800); openExternal("https://www.instagram.com/"); return; }
+    if (app === "tiktok") { try { await navigator.clipboard.writeText(inviteMessage); } catch {} setCopied(true); setTimeout(() => setCopied(false), 1800); openExternal("https://www.tiktok.com/upload"); return; }
+    if (app === "telegram") return openExternal(telegramHref);
+    if (app === "x") return openExternal(xHref);
+    if (app === "sistema" && navigator.share) { try { await navigator.share({ title: "DuoCode", text: inviteMessage, url: shareUrl }); registerShare(); return; } catch {} }
+    handleCopyInvite();
   };
 
   const progressPct = Math.round((count / GOAL) * 100);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4" role="dialog" aria-modal="true">
-      <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 text-white shadow-2xl">
-        <div className="flex items-start justify-between gap-3">
+    <div className="dc-share-backdrop" role="dialog" aria-modal="true" onClick={(e) => { if (e.target === e.currentTarget) finishWithLife("fechar_backdrop"); }}>
+      <style>{STYLES}</style>
+      <div className="dc-share-card">
+        <div className="dc-share-top">
           <div>
-            <span className="inline-flex items-center rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">+1 Vida sem anuncios</span>
-            <h3 className="mt-2 text-lg font-bold">Partilha com 5 amigos</h3>
-            <p className="mt-1 text-xs text-slate-300">Completa 5 partilhas para ganhar +1 vida e voltar ao trilho.</p>
+            <span className="dc-share-badge">💚 +1 Vida Extra â€¢ Sem AnÃºncios</span>
+            <h3 className="dc-share-title">Partilha o DuoCode com a tropa!</h3>
+            <p className="dc-share-sub">Completa 5 partilhas â€” ou fecha no X para resgatar +1 vida agora.</p>
           </div>
-          <button type="button" onClick={() => { if (typeof window !== "undefined" && window.__duocodeResolveShareLife) { window.__duocodeResolveShareLife({ concedida: false, motivo: "fechado" }); window.__duocodeResolveShareLife = null; } onClose?.(); }} className="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">X</button>
+          <button type="button" onClick={() => finishWithLife("fechar_x")} className="dc-share-close" title="Resgatar +1 vida e fechar">âœ•</button>
         </div>
-        <div className="mt-4">
-          <div className="mb-1.5 flex items-center justify-between text-xs font-medium"><span>Progresso</span><span>{count} / {GOAL}</span></div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800"><div className="h-full bg-emerald-400 transition-all duration-300" style={{ width: `${progressPct}%` }} /></div>
+        <div className="dc-share-progress-wrap">
+          <div className="dc-share-progress-head"><span>⚡ Progresso</span><span>{count} / {GOAL}</span></div>
+          <div className="dc-share-bar"><div className="dc-share-bar-fill" style={{ width: `%` }} /></div>
         </div>
-        <div className="mt-4 whitespace-pre-line rounded-xl border border-slate-800 bg-slate-950/90 p-3 text-xs text-slate-200">{inviteMessage}</div>
+        <div className="dc-share-preview">{inviteMessage}</div>
         {unlocked ? (
-          <div className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-center text-sm font-semibold text-emerald-200">5/5 concluido. +1 vida adicionada.</div>
+          <div className="dc-share-done">🎉 Vida desbloqueada! +1 ❤ adicionada ao teu trilho.</div>
         ) : (
           <>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button type="button" onClick={() => openExternal(whatsappHref)} className="rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-semibold hover:bg-emerald-500">WhatsApp</button>
-              <button type="button" onClick={() => openExternal(facebookHref)} className="rounded-xl bg-blue-600 px-3 py-2.5 text-sm font-semibold hover:bg-blue-500">Facebook</button>
-              <button type="button" onClick={() => openExternal(smsHref)} className="rounded-xl bg-slate-800 px-3 py-2.5 text-sm font-semibold hover:bg-slate-700">Mensagem (SMS)</button>
-              <button type="button" onClick={handleNativeShare} className="rounded-xl bg-indigo-600 px-3 py-2.5 text-sm font-semibold hover:bg-indigo-500">Outros apps</button>
+            <div className="dc-share-grid">
+              <button type="button" onClick={() => openExternal(whatsappHref)} className="dc-share-btn dc-btn-wa">💬 WhatsApp</button>
+              <button type="button" onClick={() => openExternal(facebookHref)} className="dc-share-btn dc-btn-fb">📘 Facebook</button>
+              <button type="button" onClick={() => openExternal(smsHref)} className="dc-share-btn dc-btn-sms">✉ SMS</button>
+              <button type="button" onClick={() => setShowMoreApps((v) => !v)} className="dc-share-btn dc-btn-more">✨ Outros apps</button>
             </div>
-            <button type="button" onClick={handleCopyInvite} className="mt-2.5 w-full rounded-xl border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800">
-              {copied ? "Convite copiado (+1)" : "Copiar convite (site + APK)"}
+            {showMoreApps && (
+              <div className="dc-share-picker">
+                <div className="dc-share-picker-title">Escolhe onde queres partilhar (convite copiado p/ Stories/VÃ­deos):</div>
+                <div className="dc-share-picker-grid">
+                  <button type="button" onClick={() => handleAppPick("instagram")} className="dc-share-btn dc-btn-more">📸 Instagram</button>
+                  <button type="button" onClick={() => handleAppPick("tiktok")} className="dc-share-btn dc-btn-sms">🎵 TikTok</button>
+                  <button type="button" onClick={() => handleAppPick("telegram")} className="dc-share-btn dc-btn-fb">✈ Telegram</button>
+                  <button type="button" onClick={() => handleAppPick("x")} className="dc-share-btn dc-btn-wa">ð• X / Twitter</button>
+                  <button type="button" onClick={() => handleAppPick("sistema")} className="dc-share-btn dc-btn-sms" style={{ gridColumn: "1 / -1" }}>📲 Menu do aparelho</button>
+                </div>
+              </div>
+            )}
+            <button type="button" onClick={handleCopyInvite} className="dc-share-copy">
+              {copied ? "✅ Convite copiado! (+1)" : "📋 Copiar convite chamativo (site + APK)"}
             </button>
           </>
         )}
