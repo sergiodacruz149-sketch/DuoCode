@@ -744,7 +744,18 @@ export function falarMascote(texto, opts = {}) {
   }
   const blocos = dividirEmBlocos(texto, 220)
 
-  if (!vozAtiva || blocos.length === 0 || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+  if (!vozAtiva || blocos.length === 0 || typeof window === 'undefined') {
+    onEnd?.()
+    return
+  }
+
+  if (!('speechSynthesis' in window)) {
+    const textoCompleto = blocos.join(' ')
+    if (tocarBridgeNativoTTS(textoCompleto, idioma)) {
+      onStart?.()
+      setTimeout(() => onEnd?.(), Math.min(8000, Math.max(1500, textoCompleto.length * 65)))
+      return
+    }
     try { tocarSomJogo('aviso', vozAtiva) } catch {}
     onEnd?.()
     return

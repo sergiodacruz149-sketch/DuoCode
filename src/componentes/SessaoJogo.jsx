@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { AgeGate15Plus } from '../AgeGate15Plus.jsx';
 import { construirSessaoLicao, validarPassoLocal } from '../logica/motorJogo.js';
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js';
-import { tocarSomJogo } from '../servicos/idiomaAudio.js';
+import {tocarSomJogo, falarMascote, solicitarPermissaoVoz} from '../servicos/idiomaAudio.js';
 
 export default function SessaoJogo({
   cursoId,
