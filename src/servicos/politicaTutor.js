@@ -73,19 +73,4 @@ export function registarTentativaTutor(usuarioId = "anon", agora = Date.now()) {
   };
 }
 
-export function anexarAvisoPolitica(resposta, idioma = "pt-PT") {
-  const base = String(resposta || "").trim();
-  const avisoPt =
-    "Sérgio Da Cruz não permite questões não associadas à aula ou ao app. " +
-    "Mais de 5 tentativas bloqueiam a conta por 5 minutos; se ao abrir voltares a fazer 5 tentativas, " +
-    "sobe para 10 minutos, depois 20 minutos e assim sucessivamente.";
-
-  const avisoEn =
-    "Sérgio Da Cruz does not allow questions unrelated to the lesson or the app. " +
-    "More than 5 attempts lock the account for 5 minutes; repeating 5 attempts after reopening " +
-    "escalates to 10 minutes, then 20 minutes, and so on.";
-
-  const aviso = String(idioma || "pt").toLowerCase().startsWith("en") ? avisoEn : avisoPt;
-  if (base.includes("Sérgio Da Cruz")) return base;
-  return base ? `${base}\n\n${aviso}` : aviso;
-}
+export function anexarAvisoPolitica(r) { return String(r || '').trim(); }

@@ -24,16 +24,16 @@ function contemPseudocodigoPortugol(texto = '') {
 function desafioNativoCurso(curso) {
   const id = String(curso?.id || '').toLowerCase()
   const nome = curso?.nome || 'Curso'
-  if (id === 'portugol') return 'escreva("Olá, Mundo!")'
-  if (id === 'csharp' || id === 'dotnet') return 'Console.WriteLine("Olá, Mundo!");'
-  if (id === 'python') return 'print("Olá, Mundo!")'
-  if (id === 'js' || id === 'javascript') return 'console.log("Olá, Mundo!");'
-  if (id === 'ts' || id === 'typescript') return 'const mensagem: string = "Olá, Mundo!";'
-  if (id === 'java') return 'System.out.println("Olá, Mundo!");'
-  if (id === 'cpp' || id === 'c++') return 'std::cout << "Olá, Mundo!" << std::endl;'
-  if (id === 'c') return 'printf("Olá, Mundo!\\n");'
+  if (id === 'portugol') return 'escreva("OlÃ¡, Mundo!")'
+  if (id === 'csharp' || id === 'dotnet') return 'Console.WriteLine("OlÃ¡, Mundo!");'
+  if (id === 'python') return 'print("OlÃ¡, Mundo!")'
+  if (id === 'js' || id === 'javascript') return 'console.log("OlÃ¡, Mundo!");'
+  if (id === 'ts' || id === 'typescript') return 'const mensagem: string = "OlÃ¡, Mundo!";'
+  if (id === 'java') return 'System.out.println("OlÃ¡, Mundo!");'
+  if (id === 'cpp' || id === 'c++') return 'std::cout << "OlÃ¡, Mundo!" << std::endl;'
+  if (id === 'c') return 'printf("OlÃ¡, Mundo!\\n");'
   if (id === 'sql') return 'SELECT nome FROM alunos;'
-  if (id === 'html') return '<h1>Olá, Mundo!</h1>'
+  if (id === 'html') return '<h1>OlÃ¡, Mundo!</h1>'
   if (id === 'css') return '.titulo { color: #22c55e; }'
   return `// Exemplo nativo de ${nome}`
 }
@@ -55,12 +55,12 @@ function sanitizarLicaoParaCurso(licao, curso, idx = 0) {
 
   const tituloLimpo =
     !tituloRaw || contaminado
-      ? `Prática de ${curso.nome} #${idx + 1}`
+      ? `PrÃ¡tica de ${curso.nome} #${idx + 1}`
       : tituloRaw
 
   const textoLimpo =
     !textoRaw || contaminado
-      ? `Aprende a estrutura, tipos e saída padrão em ${curso.nome} com exemplos reais.`
+      ? `Aprende a estrutura, tipos e saÃ­da padrÃ£o em ${curso.nome} com exemplos reais.`
       : textoRaw
 
   return {
@@ -103,7 +103,7 @@ function writeCache(cursoId, payload) {
 
 async function fetchJsonWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(new Error(`Timeout após ${timeoutMs}ms`)), timeoutMs)
+  const timer = setTimeout(() => controller.abort(new Error(`Timeout apÃ³s ${timeoutMs}ms`)), timeoutMs)
 
   try {
     const res = await fetch(url, {
@@ -122,7 +122,7 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = DEFAULT_TIMEO
         const msg = errJson?.erro || errJson?.error || errJson?.message
         detalhe = msg ? `: ${msg}` : ''
       } catch {
-        // Ignora corpo não-JSON
+        // Ignora corpo nÃ£o-JSON
       }
       const err = new Error(`HTTP ${res.status}${detalhe}`)
       err.status = res.status
@@ -149,7 +149,7 @@ async function postComFallbackRotas(baseUrl, rotas, payload) {
       }
     }
   }
-  throw ultimoErro || new Error('Rota de IA indisponível')
+  throw ultimoErro || new Error('Rota de IA indisponÃ­vel')
 }
 
 function gerarLicoesFallback(cursoId, quantidade = 4) {
@@ -161,7 +161,7 @@ function gerarLicoesFallback(cursoId, quantidade = 4) {
       {
         id: `${curso.id}-ia-local-${base}-${i + 1}`,
         titulo: `Desafio ${curso.nome} #${i + 1}`,
-        tipo: 'Prática guiada',
+        tipo: 'PrÃ¡tica guiada',
         xp: 25 + i * 5,
         desafio,
         dicaTutor: `Usa apenas a sintaxe nativa de ${curso.nome}.`
@@ -175,7 +175,7 @@ function gerarLicoesFallback(cursoId, quantidade = 4) {
 function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
   const pergunta = String(perguntaTutor || '').trim()
   const tema = enunciado || 'fase atual'
-  const isBug = /bug|erro|falha|errad|caçar/i.test(pergunta)
+  const isBug = /bug|erro|falha|errad|caÃ§ar/i.test(pergunta)
   const isExplicar = /3 pontos|explica|explain|resum/i.test(pergunta)
 
   if (isExplicar) {
@@ -188,27 +188,24 @@ function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
       feedback:
         `Resumo de "${tema}" (${curso.nome}):\n` +
         `1. Identifica os dados de entrada e o tipo nativo de ${curso.nome}.\n` +
-        `2. Aplica a regra principal (condição, ciclo ou função).\n` +
-        `3. Valida a saída antes de avançar.`,
-      proximaDica: 'Testa um caso simples no editor livre para confirmar a lógica.'
+        `2. Aplica a regra principal (condiÃ§Ã£o, ciclo ou funÃ§Ã£o).\n` +
+        `3. Valida a saÃ­da antes de avanÃ§ar.`,
+      proximaDica: 'Testa um caso simples no editor livre para confirmar a lÃ³gica.'
     }
   }
 
   if (isBug) {
     return {
-      ok: true,
-      offline: true,
-      aprovado: true,
-      pontuacao: 86,
+      ok: false, offline: true, erroIa: true, aprovado: false, pontuacao: null,
       mascoteState: 'determined',
       feedback:
-        `Pontos de atenção em ${curso.nome}:\n` +
-        `• Variáveis não inicializadas ou tipos incompatíveis.\n` +
-        `• Blocos/chaves mal fechados ou condições de paragem em falta.\n` +
+        `Pontos de atenÃ§Ã£o em ${curso.nome}:\n` +
+        `â€¢ VariÃ¡veis nÃ£o inicializadas ou tipos incompatÃ­veis.\n` +
+        `â€¢ Blocos/chaves mal fechados ou condiÃ§Ãµes de paragem em falta.\n` +
         (String(codigo || '').trim()
-          ? '• Revê a primeira linha que altera o estado ou o retorno.'
-          : '• Ainda não há código preenchido para esta fase.'),
-      proximaDica: 'Corrige uma alteração de cada vez e volta a testar.'
+          ? 'â€¢ RevÃª a primeira linha que altera o estado ou o retorno.'
+          : 'â€¢ Ainda nÃ£o hÃ¡ cÃ³digo preenchido para esta fase.'),
+      proximaDica: 'Corrige uma alteraÃ§Ã£o de cada vez e volta a testar.'
     }
   }
 
@@ -221,8 +218,8 @@ function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
     mascoteState: 'curious',
     feedback:
       `Sobre "${pergunta || tema}" em ${curso.nome}:\n` +
-      `Mantém o foco no objetivo da fase (${tema}). Se colares o teu código ou erro exato, indico a correção direta.`,
-    proximaDica: 'Usa "Explicar fase" ou "Caçar bug" para um passo a passo.'
+      `MantÃ©m o foco no objetivo da fase (${tema}). Se colares o teu cÃ³digo ou erro exato, indico a correÃ§Ã£o direta.`,
+    proximaDica: 'Usa "Explicar fase" ou "CaÃ§ar bug" para um passo a passo.'
   }
 }
 
@@ -323,7 +320,7 @@ export async function gerarPacoteCursoIa({
     return {
       ...obterPacoteLocal(curso.id),
       online: false,
-      aviso: `IA online indisponível (${motivo}).`
+      aviso: `IA online indisponÃ­vel (${motivo}).`
     }
   }
 }
@@ -361,7 +358,7 @@ export async function avaliarExercicioIa({
       aprovado,
       pontuacao: data?.pontuacao != null || data?.score != null ? Number(data?.pontuacao ?? data?.score) : null,
       mascoteState: data?.mascoteState || (aprovado ? 'excited' : 'angryThinking'),
-      feedback: String(data?.feedback || data?.resposta || data?.message || 'Avaliação concluída.'),
+      feedback: String(data?.feedback || data?.resposta || data?.message || 'AvaliaÃ§Ã£o concluÃ­da.'),
       proximaDica: String(data?.proximaDica || data?.dica || '')
     }
   } catch {
@@ -377,3 +374,4 @@ export function limparCacheCursoIa(cursoId) {
     // Ignora
   }
 }
+
