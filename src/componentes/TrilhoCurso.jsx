@@ -2,7 +2,7 @@
 import { OwlMascot } from './OwlMascot.jsx';
 import { t, tr } from '../servicos/idiomaAudio.js';
 import { lerEstadoRecompensa, aguardarRetornoAnuncio } from '../utils/recompensaVida.js';
-import { dispararVignetteMonetag } from './AnuncioRodape.jsx';
+import ShareLifeModal from './ShareLifeModal.jsx';
 
 export default function TrilhoCurso({
   cursoNome,
@@ -28,7 +28,7 @@ export default function TrilhoCurso({
   const [avisoVida, setAvisoVida] = React.useState('');
   const coracoesAtuais = estadoJogo?.coracoes ?? 5;
   const podePedirBonus = !estadoJogo?.modoTreinoSemVidas && coracoesAtuais < 5;
-  async function handlePedirVidaBonus() { if (!podePedirBonus || recompensandoVida) return; setAvisoVida(''); setRecompensandoVida(true); try { const res = await aguardarRetornoAnuncio({ onDispararFluxo: () => dispararVignetteMonetag() }); if (res?.concedida) onGanharVidaBonus?.(); else if (res?.motivo === 'cooldown') setAvisoVida(Math.max(1, Math.ceil((res.restanteMs || 0) / 1000)) + 's'); else if (res?.motivo === 'limite_diario') setAvisoVida('5/5'); } finally { setRecompensandoVida(false); } }
+  async function handlePedirVidaBonus() { if (!podePedirBonus || recompensandoVida) return; setAvisoVida(''); setRecompensandoVida(true); try { const res = await new Promise((resolve) => { window.__duocodeResolveShareLife = resolve; setShareModalOpen(true); setReturnRouteAfterShare(window.location.href); }); if (res?.concedida) onGanharVidaBonus?.(); else if (res?.motivo === 'cooldown') setAvisoVida(Math.max(1, Math.ceil((res.restanteMs || 0) / 1000)) + 's'); else if (res?.motivo === 'limite_diario') setAvisoVida('5/5'); } finally { setRecompensandoVida(false); } }
 
   return (
     <section className="duocode-trilho-wrap">
@@ -113,4 +113,5 @@ export default function TrilhoCurso({
     </section>
   );
 }
+
 
