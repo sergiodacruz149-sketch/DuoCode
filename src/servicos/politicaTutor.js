@@ -1,4 +1,4 @@
-const STORAGE_PREFIX = "duocode_tutor_lock_v1_";
+﻿const STORAGE_PREFIX = "duocode_tutor_lock_v1_";
 
 function chaveConta(usuarioId = "anon") {
   return `${STORAGE_PREFIX}${String(usuarioId || "anon").trim()}`;
