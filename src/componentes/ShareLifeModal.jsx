@@ -91,10 +91,10 @@ export default function ShareLifeModal({
 
   const inviteMessage = useMemo(
     () => [
-      "🔥 EstÃ¡s a curtir programaÃ§Ã£o? Vem subir de nÃ­vel no DuoCode (criado por SÃ©rgio Da Cruz / DC)! 🚀",
-      "💻 Desafios de lÃ³gica, cÃ³digo e IA com a Coruja Mentor â€” grÃ¡tis no site ou no Android:",
-      "📲 Baixar APK oficial: " + APK_RELEASE_URL,
-      "🌐 Jogar agora: " + shareUrl,
+      "?? Estás a curtir programação? Vem subir de nível no DuoCode (criado por Sérgio Da Cruz / DC)! ??",
+      "?? Desafios de lógica, código e IA com a Coruja Mentor — grátis no site ou no Android:",
+      "?? Baixar APK oficial: " + APK_RELEASE_URL,
+      "?? Jogar agora: " + shareUrl,
     ].join("\n"),
     [shareUrl]
   );
@@ -155,41 +155,41 @@ export default function ShareLifeModal({
       <div className="dc-share-card">
         <div className="dc-share-top">
           <div>
-            <span className="dc-share-badge">💚 +1 Vida Extra â€¢ Sem AnÃºncios</span>
+            <span className="dc-share-badge">?? +1 Vida Extra • Sem Anúncios</span>
             <h3 className="dc-share-title">Partilha o DuoCode com a tropa!</h3>
-            <p className="dc-share-sub">Completa 5 partilhas â€” ou fecha no X para resgatar +1 vida agora.</p>
+            <p className="dc-share-sub">Completa 5 partilhas — ou fecha no X para resgatar +1 vida agora.</p>
           </div>
-          <button type="button" onClick={() => finishWithLife("fechar_x")} className="dc-share-close" title="Resgatar +1 vida e fechar">âœ•</button>
+          <button type="button" onClick={() => finishWithLife("fechar_x")} className="dc-share-close" title="Resgatar +1 vida e fechar">✕</button>
         </div>
         <div className="dc-share-progress-wrap">
-          <div className="dc-share-progress-head"><span>⚡ Progresso</span><span>{count} / {GOAL}</span></div>
+          <div className="dc-share-progress-head"><span>? Progresso</span><span>{count} / {GOAL}</span></div>
           <div className="dc-share-bar"><div className="dc-share-bar-fill" style={{ width: `%` }} /></div>
         </div>
         <div className="dc-share-preview">{inviteMessage}</div>
         {unlocked ? (
-          <div className="dc-share-done">🎉 Vida desbloqueada! +1 ❤ adicionada ao teu trilho.</div>
+          <div className="dc-share-done">?? Vida desbloqueada! +1 ? adicionada ao teu trilho.</div>
         ) : (
           <>
             <div className="dc-share-grid">
-              <button type="button" onClick={() => openExternal(whatsappHref)} className="dc-share-btn dc-btn-wa">💬 WhatsApp</button>
-              <button type="button" onClick={() => openExternal(facebookHref)} className="dc-share-btn dc-btn-fb">📘 Facebook</button>
-              <button type="button" onClick={() => openExternal(smsHref)} className="dc-share-btn dc-btn-sms">✉ SMS</button>
-              <button type="button" onClick={() => setShowMoreApps((v) => !v)} className="dc-share-btn dc-btn-more">✨ Outros apps</button>
+              <button type="button" onClick={() => openExternal(whatsappHref)} className="dc-share-btn dc-btn-wa">?? WhatsApp</button>
+              <button type="button" onClick={() => openExternal(facebookHref)} className="dc-share-btn dc-btn-fb">?? Facebook</button>
+              <button type="button" onClick={() => openExternal(smsHref)} className="dc-share-btn dc-btn-sms">? SMS</button>
+              <button type="button" onClick={() => setShowMoreApps((v) => !v)} className="dc-share-btn dc-btn-more">? Outros apps</button>
             </div>
             {showMoreApps && (
               <div className="dc-share-picker">
-                <div className="dc-share-picker-title">Escolhe onde queres partilhar (convite copiado p/ Stories/VÃ­deos):</div>
+                <div className="dc-share-picker-title">Escolhe onde queres partilhar (convite copiado p/ Stories/Vídeos):</div>
                 <div className="dc-share-picker-grid">
-                  <button type="button" onClick={() => handleAppPick("instagram")} className="dc-share-btn dc-btn-more">📸 Instagram</button>
-                  <button type="button" onClick={() => handleAppPick("tiktok")} className="dc-share-btn dc-btn-sms">🎵 TikTok</button>
-                  <button type="button" onClick={() => handleAppPick("telegram")} className="dc-share-btn dc-btn-fb">✈ Telegram</button>
-                  <button type="button" onClick={() => handleAppPick("x")} className="dc-share-btn dc-btn-wa">ð• X / Twitter</button>
-                  <button type="button" onClick={() => handleAppPick("sistema")} className="dc-share-btn dc-btn-sms" style={{ gridColumn: "1 / -1" }}>📲 Menu do aparelho</button>
+                  <button type="button" onClick={() => handleAppPick("instagram")} className="dc-share-btn dc-btn-more">?? Instagram</button>
+                  <button type="button" onClick={() => handleAppPick("tiktok")} className="dc-share-btn dc-btn-sms">?? TikTok</button>
+                  <button type="button" onClick={() => handleAppPick("telegram")} className="dc-share-btn dc-btn-fb">? Telegram</button>
+                  <button type="button" onClick={() => handleAppPick("x")} className="dc-share-btn dc-btn-wa">𝕏 X / Twitter</button>
+                  <button type="button" onClick={() => handleAppPick("sistema")} className="dc-share-btn dc-btn-sms" style={{ gridColumn: "1 / -1" }}>?? Menu do aparelho</button>
                 </div>
               </div>
             )}
             <button type="button" onClick={handleCopyInvite} className="dc-share-copy">
-              {copied ? "✅ Convite copiado! (+1)" : "📋 Copiar convite chamativo (site + APK)"}
+              {copied ? "? Convite copiado! (+1)" : "?? Copiar convite chamativo (site + APK)"}
             </button>
           </>
         )}
