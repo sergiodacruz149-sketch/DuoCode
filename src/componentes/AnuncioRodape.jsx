@@ -15,6 +15,8 @@ export default function AnuncioRodape() {
     (document.body || document.documentElement).appendChild(script);
   }, []);
 
+  if (!ZONA_VIGNETTE) return null;
+
   return (
     <aside
       aria-label="Publicidade"
