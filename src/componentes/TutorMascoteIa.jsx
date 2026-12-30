@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import { OwlMascot } from './OwlMascot.jsx'
 import { avaliarExercicioIa } from '../servicos/conteudoIa.js'
 import {
@@ -142,29 +142,35 @@ export default function TutorMascoteIa({
           ? `Encontra possíveis bugs ou armadilhas na fase "${aulaAtual?.titulo || 'atual'}" e responde em ${idioma}.${resumoExec}`
           : `${aulaAtual?.desafio || aulaAtual?.titulo || 'Exercício'}${resumoExec}`
 
-    const res = await avaliarExercicioIa({
-      cursoId: curso?.id || 'js',
-      codigo: codigoAtual || '',
-      enunciado,
-      perguntaTutor: texto,
-      idioma,
-      ultimoExecucao
-    })
+    try {
+      const res = await avaliarExercicioIa({
+        cursoId: curso?.id || 'js',
+        codigo: codigoAtual || '',
+        enunciado,
+        perguntaTutor: texto,
+        idioma,
+        ultimoExecucao
+      })
 
-    const tentativa = registarTentativaTutor(contaId, Date.now())
-    const baseResposta = res.proximaDica
-      ? `${res.feedback}\n\n💡 ${t(idioma, 'proxPasso')}: ${res.proximaDica}`
-      : res.feedback
-    const extraBloqueio = tentativa.acabouDeBloquear
-      ? `\n\nConta bloqueada por ${tentativa.minutos} minutos após 5 tentativas.`
-      : ''
+      const tentativa = registarTentativaTutor(contaId, Date.now())
+      const baseResposta = res.proximaDica
+        ? `${res.feedback}\n\n💡 ${t(idioma, 'proxPasso')}: ${res.proximaDica}`
+        : res.feedback
+      const extraBloqueio = tentativa.acabouDeBloquear
+        ? `\n\nConta bloqueada por ${tentativa.minutos} minutos após 5 tentativas.`
+        : ''
 
-    empurrarTutor(
-      `${baseResposta}${extraBloqueio}`,
-      res.ok ? res.pontuacao : undefined,
-      res.aprovado ? 'acerto' : 'aviso',
-      res.mascoteState || (res.ok ? 'excited' : 'bugPanic')
-    )
+      empurrarTutor(
+        `${baseResposta}${extraBloqueio}`,
+        res.ok ? res.pontuacao : undefined,
+        res.aprovado ? 'acerto' : 'aviso',
+        res.mascoteState || (res.ok ? 'excited' : 'bugPanic')
+      )
+    } catch (err) {
+      empurrarTutor('Não consegui responder agora neste trilho. Tenta novamente em instantes.', undefined, 'erro', 'bugPanic')
+    } finally {
+      setAPensar(false)
+    }
   }
 
   const ultimaRespostaTutor = [...mensagens].reverse().find((m) => m.autor === 'tutor')?.texto || ''
