@@ -1,6 +1,7 @@
-import React from 'react';
+﻿import React from 'react';
 import { OwlMascot } from './OwlMascot.jsx';
 import { t, tr } from '../servicos/idiomaAudio.js';
+import { lerEstadoRecompensa, aguardarRetornoAnuncio } from '../utils/recompensaVida.js';
 
 export default function TrilhoCurso({
   cursoNome,
@@ -13,7 +14,8 @@ export default function TrilhoCurso({
   onRevisarErros,
   onToggleTreino,
   onToggleSom,
-  onAbrirEditor
+  onAbrirEditor,
+  onGanharVidaBonus
 }) {
   const concluidas = new Set(estadoJogo?.concluidasIds || []);
   const perfeitas = new Set(estadoJogo?.perfeitasIds || []);
@@ -21,6 +23,11 @@ export default function TrilhoCurso({
   // Índice da primeira lição ainda não concluída
   const indiceAtual = licoes.findIndex((l) => !concluidas.has(l.id));
   const ativoIdx = indiceAtual === -1 ? Math.max(0, licoes.length - 1) : indiceAtual;
+  const [recompensandoVida, setRecompensandoVida] = React.useState(false);
+  const [avisoVida, setAvisoVida] = React.useState('');
+  const coracoesAtuais = estadoJogo?.coracoes ?? 5;
+  const podePedirBonus = !estadoJogo?.modoTreinoSemVidas && coracoesAtuais < 5;
+  async function handlePedirVidaBonus() { if (!podePedirBonus || recompensandoVida) return; setAvisoVida(''); setRecompensandoVida(true); try { const res = await aguardarRetornoAnuncio(); if (res?.concedida) onGanharVidaBonus?.(); else if (res?.motivo === 'cooldown') setAvisoVida(Math.max(1, Math.ceil((res.restanteMs || 0) / 1000)) + 's'); else if (res?.motivo === 'limite_diario') setAvisoVida('5/5'); } finally { setRecompensandoVida(false); } }
 
   return (
     <section className="duocode-trilho-wrap">
@@ -28,6 +35,7 @@ export default function TrilhoCurso({
         <div className="hud-item">🔥 <strong>{estadoJogo?.ofensivaDias ?? 1}</strong> dias</div>
         <div className="hud-item">
           ❤️ <strong>{estadoJogo?.modoTreinoSemVidas ? '∞' : estadoJogo?.coracoes ?? 5}</strong>/5
+          {podePedirBonus && <button type="button" className="hud-btn" disabled={recompensandoVida} onClick={handlePedirVidaBonus}>{recompensandoVida ? '...' : avisoVida ? '+1 (' + avisoVida + ')' : '+1'}</button>}
         </div>
         <div className="hud-item">⚡ <strong>{estadoJogo?.xpTotal ?? 0}</strong> XP</div>
         <div style={{ display: 'flex', gap: 8 }}>

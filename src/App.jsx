@@ -239,6 +239,12 @@ function App() {
     )
   }
 
+  function handleGanharVidaBonus() {
+    tocarSomJogo('acerto', somAtivo)
+    triggerMascot('excited', 2500)
+    atualizarEstadoJogo((prev) => prev.modoTreinoSemVidas ? prev : { ...prev, coracoes: Math.min(5, (prev.coracoes ?? 5) + 1) })
+  }
+
   function handleConcluirSessao({ licaoId, xpGanho, perfeita }) {
     const ganho = Number(xpGanho || 0)
     const totalXp = xp + ganho
@@ -1054,7 +1060,7 @@ function App() {
                       setExecutado(false)
                       triggerMascot('coding', 0)
                     }}
-                  />
+                  onGanharVidaBonus={handleGanharVidaBonus} />
                 )}
               </div>
 
