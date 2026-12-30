@@ -1,10 +1,10 @@
-﻿import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 
 const GOAL = 5;
 const STORAGE_KEY = "duocode_share_life_progress_v1";
 const APK_RELEASE_URL =
   import.meta.env.VITE_APK_DOWNLOAD_URL ||
-  "https://github.com/sergiodacruz149-sketch/DuoCode/releases/download/v1.7.0/DuoCode.apk";
+  "https://github.com/sergiodacruz149-sketch/DuoCode/releases/latest/download/DuoCode.apk";
 
 export default function ShareLifeModal({
   open,
@@ -46,6 +46,7 @@ export default function ShareLifeModal({
     setUnlocked(true);
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
     onRewardLife?.();
+    if (typeof window !== "undefined" && window.__duocodeResolveShareLife) { window.__duocodeResolveShareLife({ concedida: true }); window.__duocodeResolveShareLife = null; }
     setTimeout(() => {
       onClose?.();
       if (returnUrl && typeof window !== "undefined" && window.location.href !== returnUrl) {
@@ -108,7 +109,7 @@ export default function ShareLifeModal({
             <h3 className="mt-2 text-lg font-bold">Partilha com 5 amigos</h3>
             <p className="mt-1 text-xs text-slate-300">Completa 5 partilhas para ganhar +1 vida e voltar ao trilho.</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">X</button>
+          <button type="button" onClick={() => { if (typeof window !== "undefined" && window.__duocodeResolveShareLife) { window.__duocodeResolveShareLife({ concedida: false, motivo: "fechado" }); window.__duocodeResolveShareLife = null; } onClose?.(); }} className="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white">X</button>
         </div>
         <div className="mt-4">
           <div className="mb-1.5 flex items-center justify-between text-xs font-medium"><span>Progresso</span><span>{count} / {GOAL}</span></div>
