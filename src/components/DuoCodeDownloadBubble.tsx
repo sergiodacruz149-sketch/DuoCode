@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+﻿import React, { useEffect, useState } from "react";
 
 type PlatformKey = "apk" | "exe" | "ipa";
 
@@ -20,7 +20,7 @@ const DOWNLOADED_KEY = "duocode_ad_downloaded_v1";
 const SNOOZE_MS = 5 * 60 * 1000;
 
 const APK_DIRECT_URL = import.meta.env.VITE_APK_DOWNLOAD_URL || "https://github.com/sergiodacruz149-sketch/DuoCode/releases/latest/download/DuoCode.apk";
-const CMD_DIRECT_URL = import.meta.env.VITE_EXE_DOWNLOAD_URL || "https://github.com/sergiodacruz149-sketch/DuoCode/releases/latest/download/DuoCode-Setup-1.0.0.exe";
+const CMD_DIRECT_URL = import.meta.env.VITE_EXE_DOWNLOAD_URL || "https://github.com/sergiodacruz149-sketch/DuoCode/releases/latest/download/DuoCode.Setup.1.0.0.exe";
 
 const DOWNLOAD_TARGETS: Record<PlatformKey, DownloadTarget> = {
   apk: {
@@ -500,6 +500,7 @@ export function DuoCodeDownloadBubble() {
     </>
   );
 }
+
 
 
 
