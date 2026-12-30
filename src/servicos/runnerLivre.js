@@ -1,91 +1,143 @@
-import initSqlJs from 'sql.js';
-
-let sqlDbPromise = null;
-let pyodidePromise = null;
-
-async function getSqlDb() {
-  if (!sqlDbPromise) {
-    sqlDbPromise = (async () => {
-      const SQL = await initSqlJs({
-        locateFile: (f) => `https://sql.js.org/dist/${f}`,
-      });
-      return new SQL.Database();
-    })();
-  }
-  return sqlDbPromise;
+export function ehTemplateStub(codigo) {
+  const s = String(codigo || '').trim()
+  if (!s) return true
+  return /^\/\/[^\n]*\r?\n\s*const curso\s*=\s*['"][^'"]+['"];?\s*\r?\n\s*console\.log\([^\n]*\);?\s*$/i.test(s)
 }
 
-async function getPyodide() {
-  if (!pyodidePromise) {
-    pyodidePromise = (async () => {
-      if (typeof window.loadPyodide !== 'function') {
-        await new Promise((res, rej) => {
-          const s = document.createElement('script');
-          s.src = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
-          s.onload = res;
-          s.onerror = () => rej(new Error('Falha ao carregar Pyodide'));
-          document.head.appendChild(s);
-        });
+export function normalizarCodigoCurso(cursoId, codigo) {
+  const id = String(cursoId || '').toLowerCase()
+  if (!ehTemplateStub(codigo)) return String(codigo || '')
+
+  if (id === 'python' || id.includes('py')) {
+    return `curso = "${id}"\nprint("Praticando", curso)`
+  }
+  if (id === 'html' || id.includes('css')) {
+    return `<!doctype html><html><body style="font-family:sans-serif;padding:16px"><h3>Curso ${id}</h3><p>Praticando HTML/CSS no DuoCode.</p></body></html>`
+  }
+  if (id.includes('sql')) {
+    return `SELECT '${id}' AS curso, 1 AS ok;`
+  }
+  if (/linux|bash|shell|terminal|devops|docker|git/.test(id)) {
+    return `pwd\necho "Praticando ${id}"`
+  }
+  return String(codigo || '')
+}
+
+function escaparHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
+function simularTerminal(codigo) {
+  const linhas = String(codigo || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#') && !l.startsWith('//'))
+
+  const saidas = []
+  for (const linha of linhas) {
+    if (linha === 'pwd') {
+      saidas.push('/workspace/duocode')
+    } else if (/^ls\b/.test(linha)) {
+      saidas.push('README.md  src  package.json')
+    } else if (/^git status\b/.test(linha)) {
+      saidas.push('On branch main\nnothing to commit, working tree clean')
+    } else {
+      const m = linha.match(/^echo\s+(.+)$/i)
+      if (m) saidas.push(m[1].replace(/^["']|["']$/g, ''))
+    }
+  }
+  return saidas
+}
+
+export function resumirAnalise(cursoId, codigo) {
+  const linhas = String(codigo || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+
+  const saidas = []
+  for (const l of linhas) {
+    const m = l.match(
+      /(?:console\.log|print|echo|Console\.Write(?:Line)?|fmt\.Print(?:ln)?|System\.out\.print(?:ln)?|escreva(?:ln)?)\((.*)\)/i
+    )
+    if (m) {
+      saidas.push(m[1].replace(/^["']|["']$/g, ''))
+    }
+  }
+
+  const cab = `[${String(cursoId || 'curso').toUpperCase()}] ${linhas.length} linha(s) analisada(s).`
+  if (saidas.length) {
+    return `${cab}\nSaída prevista:\n${saidas.join('\n')}`
+  }
+  return `${cab}\nEstrutura válida para laboratório (execução nativa completa requer runtime externo).`
+}
+
+export async function executarCodigoLivre({ cursoId, codigo }) {
+  const id = String(cursoId || 'js').toLowerCase()
+  const bruto = String(codigo || '')
+  const limpo = normalizarCodigoCurso(id, bruto)
+
+  if (id === 'html' || id.includes('css')) {
+    const temTags = /<html|<body|<h[1-6]|<div|<p|<section|<main|<span/i.test(limpo)
+    const html = temTags ? limpo : `<pre>${escaparHtml(limpo)}</pre>`
+    return {
+      ok: true,
+      tipo: 'html',
+      html,
+      saida: 'Pré-visualização HTML/CSS pronta.'
+    }
+  }
+
+  if (id === 'python' || id.includes('py')) {
+    const semJs = limpo
+      .split(/\r?\n/)
+      .filter((l) => !/^\s*\/\//.test(l) && !/^\s*const\s+/.test(l))
+      .join('\n')
+
+    if (typeof window !== 'undefined' && typeof window.executarPythonLivre === 'function') {
+      try {
+        const out = await window.executarPythonLivre(semJs)
+        return { ok: true, tipo: 'python', saida: String(out ?? 'OK') }
+      } catch (e) {
+        return {
+          ok: false,
+          tipo: 'python',
+          saida: `Erro Python: ${e && e.message ? e.message : String(e)}`
+        }
       }
-      return window.loadPyodide();
-    })();
-  }
-  return pyodidePromise;
-}
-
-export async function executarCodigoLivre({ cursoId = '', codigo = '' }) {
-  const texto = String(codigo || '');
-  const id = String(cursoId || '').toLowerCase();
-
-  if (!texto.trim()) {
-    return { ok: false, saida: 'Escreve código antes de executar.' };
+    }
+    return { ok: true, tipo: 'python', saida: resumirAnalise(id, semJs) }
   }
 
-  if (id.includes('html') || id.includes('css') || id.includes('web') || /<(!doctype|html|body|div|h1|p|style)/i.test(texto)) {
-    return { ok: true, tipo: 'html', html: texto, saida: 'Pré-visualização HTML/CSS pronta.' };
-  }
-
-  if (id.includes('sql') || /\b(select|insert|update|delete|create\s+table)\b/i.test(texto)) {
+  if (id.includes('sql') && typeof window !== 'undefined' && typeof window.executarSqlLivre === 'function') {
     try {
-      const db = await getSqlDb();
-      const res = db.exec(texto);
-      return { ok: true, tipo: 'sql', saida: res.length ? JSON.stringify(res, null, 2) : 'SQL executado.' };
+      const out = await window.executarSqlLivre(limpo)
+      return { ok: true, tipo: 'sql', saida: String(out ?? 'OK') }
     } catch (e) {
-      return { ok: false, saida: `Erro SQL: ${e?.message || e}` };
+      return {
+        ok: false,
+        tipo: 'sql',
+        saida: `Erro SQL: ${e && e.message ? e.message : String(e)}`
+      }
     }
   }
 
-  if (id.includes('python') || id.includes('py') || /\bdef\s+\w+\s*\(|\bprint\s*\(/i.test(texto)) {
-    try {
-      const py = await getPyodide();
-      let buf = '';
-      py.setStdout({ batched: (m) => { buf += m + '\n'; } });
-      py.setStderr({ batched: (m) => { buf += m + '\n'; } });
-      const ret = await py.runPythonAsync(texto);
-      return { ok: true, tipo: 'python', saida: buf.trim() || (ret !== undefined ? String(ret) : 'Python executado.') };
-    } catch (e) {
-      return { ok: false, saida: `Erro Python: ${e?.message || e}` };
-    }
-  }
-
-  if (id.includes('js') || id.includes('javascript') || id.includes('logica') || id.includes('algoritmo')) {
-    const logs = [];
-    const orig = console.log;
-    try {
-      console.log = (...a) => logs.push(a.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' '));
-      const ret = new Function(texto)();
-      if (ret !== undefined) logs.push(String(ret));
-      return { ok: true, tipo: 'js', saida: logs.join('\n') || 'Executado.' };
-    } catch (e) {
-      return { ok: false, saida: `Erro JS: ${e?.message || e}` };
-    } finally {
-      console.log = orig;
+  if (/linux|bash|shell|terminal|devops|docker|git/.test(id)) {
+    const cmdOut = simularTerminal(limpo)
+    const base = resumirAnalise(id, limpo)
+    return {
+      ok: true,
+      tipo: 'terminal',
+      saida: cmdOut.length ? `${base}\nTerminal:\n${cmdOut.join('\n')}` : base
     }
   }
 
   return {
     ok: true,
-    tipo: 'simulado',
-    saida: `Simulação (${id || 'geral'}): ${texto.split('\n').filter(Boolean).length} linha(s).`,
-  };
+    tipo: 'curso',
+    saida: resumirAnalise(id, limpo)
+  }
 }
