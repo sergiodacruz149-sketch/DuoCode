@@ -37,6 +37,23 @@ import SessaoJogo from './componentes/SessaoJogo.jsx'
 import Comunidades from './componentes/Comunidades.jsx'
 import TutorMascoteIa from './componentes/TutorMascoteIa.jsx'
 
+const CURSOS_COM_EXECUCAO_NATIVA = new Set(['js', 'javascript', 'html', 'css'])
+
+function cursoTemExecucaoReal(cursoId) {
+  const id = String(cursoId || '').toLowerCase()
+  if (!id) return false
+  if (CURSOS_COM_EXECUCAO_NATIVA.has(id) || id.includes('html') || id.includes('css')) {
+    return true
+  }
+  if (id === 'python' || id.includes('py')) {
+    return typeof window !== 'undefined' && typeof window.executarPythonLivre === 'function'
+  }
+  if (id.includes('sql')) {
+    return typeof window !== 'undefined' && typeof window.executarSqlLivre === 'function'
+  }
+  return false
+}
+
 function readJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key)
@@ -110,6 +127,7 @@ function App() {
   const typingTimerRef = useRef(null)
 
   const somAtivo = estadoJogo?.somAtivo !== false
+  const podeExecutarNoNavegador = cursoTemExecucaoReal(curso.id)
 
   const regrasSenha = {
     tamanho: senha.length >= 8,
@@ -148,6 +166,7 @@ function App() {
     setPacote(proximoPacote)
     setAulaIndex(0)
     setAvaliacaoIa(null)
+    setPreviewHtml('')
     const estadoCarregado = carregarEstadoJogo(curso.id)
     setEstadoJogo((prev) => ({
       ...estadoCarregado,
@@ -434,6 +453,13 @@ function App() {
   }
 
   async function executarCodigo() {
+    if (!cursoTemExecucaoReal(curso.id)) {
+      setPreviewHtml('')
+      setSaida('Este curso não tem compilador nativo no navegador. Usa "Avaliar com IA".')
+      setExecutado(true)
+      return
+    }
+
     setExecutado(true)
     setPreviewHtml('')
     triggerMascot('thinking', 1200)
@@ -1138,9 +1164,11 @@ function App() {
                 aria-label={'Editor de código ' + curso.nome}
               />
               <div className="editor-actions">
-                <button className="primary-btn" onClick={executarCodigo}>
-                  {t(idiomaApp, 'executarTestar')}
-                </button>
+                {podeExecutarNoNavegador && (
+                  <button className="primary-btn" onClick={executarCodigo}>
+                    {t(idiomaApp, 'executarTestar')}
+                  </button>
+                )}
                 <button className="secondary-btn" onClick={pedirAvaliacaoIa} disabled={avaliandoIa}>
                   {avaliandoIa ? t(idiomaApp, 'aAvaliar') : t(idiomaApp, 'avaliarIa')}
                 </button>
