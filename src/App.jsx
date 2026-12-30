@@ -86,6 +86,7 @@ function App() {
   const [menu, setMenu] = useState(false)
   const [codigo, setCodigo] = useState(() => readJson('duocode_codigo', {}))
   const [saida, setSaida] = useState('')
+  const [previewHtml, setPreviewHtml] = useState('')
   const [executado, setExecutado] = useState(false)
 
   const [idiomaApp, setIdiomaApp] = useState(() => localStorage.getItem('duocode_lang') || 'pt-PT')
@@ -434,6 +435,7 @@ function App() {
 
   async function executarCodigo() {
     setExecutado(true)
+    setPreviewHtml('')
     triggerMascot('thinking', 1200)
     const codigoAtual = codigo[curso.id] ?? cursos.find((c) => c.id === curso.id)?.template ?? ''
     if (curso.id === 'js') {
@@ -454,6 +456,7 @@ function App() {
     tocarSomJogo('clique', somAtivo)
     setSaida('A executar ' + curso.nome + '...')
     const res = await executarCodigoLivre({ cursoId: curso.id, codigo: codigoAtual })
+    setPreviewHtml(res.tipo === 'html' && res.html ? res.html : '')
     setSaida(res.saida || 'Execução concluída.')
     if (!res.ok) {
       errorStreakRef.current += 1
@@ -583,7 +586,21 @@ function App() {
                 placeholder={modoAuth === 'login' ? t(idiomaApp, 'lblSenha') : 'DuoCode@2026'}
                 autoComplete={modoAuth === 'login' ? 'current-password' : 'new-password'}
               />
-                <button type="button" onClick={() => setMostrarSenha((v) => !v)} style={{ marginTop: 6, fontSize: 12, background: "transparent", border: "none", color: "#0f766e", cursor: "pointer", padding: 0 }}>{mostrarSenha ? "Ocultar senha" : "Mostrar senha"}</button>
+              <button
+                type="button"
+                onClick={() => setMostrarSenha((v) => !v)}
+                style={{
+                  marginTop: 6,
+                  fontSize: 12,
+                  background: "transparent",
+                  border: "none",
+                  color: "#0f766e",
+                  cursor: "pointer",
+                  padding: 0
+                }}
+              >
+                {mostrarSenha ? "Ocultar senha" : "Mostrar senha"}
+              </button>
             </div>
 
             {modoAuth === 'register' && (
@@ -601,16 +618,16 @@ function App() {
                   <span style={{ color: regrasSenha.tamanho ? '#10b981' : '#64748b' }}>
                     {regrasSenha.tamanho ? '✓' : '○'} 8+
                   </span>
-                  <span style={{ color: regrasSenha.maiuscula ? '✓' : '○' }}>
+                  <span style={{ color: regrasSenha.maiuscula ? '#10b981' : '#64748b' }}>
                     {regrasSenha.maiuscula ? '✓' : '○'} A-Z
                   </span>
-                  <span style={{ color: regrasSenha.minuscula ? '✓' : '○' }}>
+                  <span style={{ color: regrasSenha.minuscula ? '#10b981' : '#64748b' }}>
                     {regrasSenha.minuscula ? '✓' : '○'} a-z
                   </span>
-                  <span style={{ color: regrasSenha.numero ? '✓' : '○' }}>
+                  <span style={{ color: regrasSenha.numero ? '#10b981' : '#64748b' }}>
                     {regrasSenha.numero ? '✓' : '○'} 0-9
                   </span>
-                  <span style={{ color: regrasSenha.simbolo ? '✓' : '○' }}>
+                  <span style={{ color: regrasSenha.simbolo ? '#10b981' : '#64748b' }}>
                     {regrasSenha.simbolo ? '✓' : '○'} !@#$
                   </span>
                 </div>
@@ -912,6 +929,7 @@ function App() {
                         setCurso(c)
                         setPagina('editor')
                         setSaida('')
+                        setPreviewHtml('')
                         setExecutado(false)
                         triggerMascot('coding', 0)
                       }}
@@ -975,6 +993,7 @@ function App() {
                         setCurso(c)
                         setPagina('editor')
                         setSaida('')
+                        setPreviewHtml('')
                         setExecutado(false)
                         triggerMascot('coding', 0)
                       }}
@@ -1064,10 +1083,12 @@ function App() {
                       tocarSomJogo('clique', somAtivo)
                       setPagina('editor')
                       setSaida('')
+                      setPreviewHtml('')
                       setExecutado(false)
                       triggerMascot('coding', 0)
                     }}
-                  onGanharVidaBonus={handleGanharVidaBonus} />
+                    onGanharVidaBonus={handleGanharVidaBonus}
+                  />
                 )}
               </div>
 
@@ -1139,11 +1160,13 @@ function App() {
                           localDatabase.importText(t)
                           setCodigo(localDatabase.get('codeFiles') || {})
                           setSaida('OK')
+                          setPreviewHtml('')
                           setExecutado(true)
                           triggerMascot('excited', 3000)
                         })
                         .catch((err) => {
                           setSaida(err.message)
+                          setPreviewHtml('')
                           setExecutado(true)
                         })
                       e.target.value = ''
@@ -1155,6 +1178,21 @@ function App() {
                 <div className="editor-output">
                   <b>{t(idiomaApp, 'saidaEstado')}</b>
                   <pre>{saida}</pre>
+                  {previewHtml ? (
+                    <iframe
+                      title="Preview"
+                      srcDoc={previewHtml}
+                      sandbox="allow-scripts"
+                      style={{
+                        width: '100%',
+                        minHeight: 240,
+                        marginTop: 12,
+                        border: 0,
+                        borderRadius: 12,
+                        background: '#fff'
+                      }}
+                    />
+                  ) : null}
                 </div>
               )}
               {avaliacaoIa && (
@@ -1212,8 +1250,3 @@ function App() {
 }
 
 export default App
-
-
-
-
-
