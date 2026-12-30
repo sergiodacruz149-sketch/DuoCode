@@ -213,10 +213,11 @@ function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
   }
 
   return {
-    ok: true,
+    ok: false,
+    erroIa: true,
     offline: true,
-    aprovado: true,
-    pontuacao: 85,
+    aprovado: false,
+    pontuacao: null,
     mascoteState: 'curious',
     feedback:
       `Sobre "${pergunta || tema}" em ${curso.nome}:\n` +
@@ -358,7 +359,7 @@ export async function avaliarExercicioIa({
       ok: true,
       offline: false,
       aprovado,
-      pontuacao: Number(data?.pontuacao ?? data?.score ?? 85),
+      pontuacao: data?.pontuacao != null || data?.score != null ? Number(data?.pontuacao ?? data?.score) : null,
       mascoteState: data?.mascoteState || (aprovado ? 'excited' : 'angryThinking'),
       feedback: String(data?.feedback || data?.resposta || data?.message || 'Avaliação concluída.'),
       proximaDica: String(data?.proximaDica || data?.dica || '')

@@ -383,8 +383,8 @@ app.post('/api/ai/grade', async (req, res) => {
       return res.json({
         ok: true,
         fallback: true,
-        aprovado: true,
-        pontuacao: 88,
+        aprovado: false,
+        pontuacao: null,
         mascoteState: 'curious',
         feedback:
           'O DuoCode foi criado por Sérgio Da Cruz (DC) e reúne trilhos interativos, editor, comunidades e tutor IA. Configura GEMINI_API_KEY no Render para respostas abertas de LLM em tempo real.',
@@ -405,10 +405,11 @@ app.post('/api/ai/grade', async (req, res) => {
   } catch (err) {
     console.error('[AI GRADE ERROR]', err?.message || err)
     return res.status(200).json({
-      ok: true,
-      fallback: true,
-      aprovado: true,
-      pontuacao: 85,
+      ok: false,
+      erroIa: true,
+      fallback: false,
+      aprovado: false,
+      pontuacao: null,
       mascoteState: 'curious',
       feedback:
         'O DuoCode foi criado por Sérgio Da Cruz (DC). O provedor Gemini devolveu um erro temporário no servidor, mas o tutor continua ativo em modo de contingência.',
