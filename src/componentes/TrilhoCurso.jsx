@@ -21,7 +21,7 @@ export default function TrilhoCurso({
   const concluidas = new Set(estadoJogo?.concluidasIds || []);
   const perfeitas = new Set(estadoJogo?.perfeitasIds || []);
 
-  // Índice da primeira lição ainda não concluída
+  // ï¿½ndice da primeira liï¿½ï¿½o ainda nï¿½o concluï¿½da
   const indiceAtual = licoes.findIndex((l) => !concluidas.has(l.id));
   const ativoIdx = indiceAtual === -1 ? Math.max(0, licoes.length - 1) : indiceAtual;
   const [recompensandoVida, setRecompensandoVida] = React.useState(false);
@@ -70,7 +70,7 @@ export default function TrilhoCurso({
           const feita = concluidas.has(licao.id);
           const perfeita = perfeitas.has(licao.id);
           const atual = idx === ativoIdx && !feita;
-          // Só abre a lição atual se a anterior foi concluída (idx === 0 ou concluidas.has(licoes[idx - 1].id))
+          // Sï¿½ abre a liï¿½ï¿½o atual se a anterior foi concluï¿½da (idx === 0 ou concluidas.has(licoes[idx - 1].id))
           const anteriorFeita = idx === 0 || concluidas.has(licoes[idx - 1]?.id);
           const bloqueada = !feita && !anteriorFeita;
           const alinhamento = idx % 2 === 0 ? 'esquerda' : 'direita';
@@ -90,17 +90,17 @@ export default function TrilhoCurso({
                 title={bloqueada ? licao.titulo : licao.titulo}
               >
                 <span className="no-numero">
-                  {perfeita ? '??' : feita ? '?' : bloqueada ? '??' : idx + 1}
+                  {perfeita ? String.fromCodePoint(0x1F451) : feita ? "\u2713" : bloqueada ? String.fromCodePoint(0x1F512) : idx + 1}
                 </span>
               </button>
               <div className="no-meta">
                 <div className="no-titulo">{licao.titulo}</div>
                 <div className="no-sub">
-                  {cursoNome} · +{licao.xp || 20} XP{' '}
+                  {cursoNome} ï¿½ +{licao.xp || 20} XP{' '}
                   {bloqueada
-                    ? `· ${t(idioma, 'porDesbloquear')}`
+                    ? `ï¿½ ${t(idioma, 'porDesbloquear')}`
                     : licao.origem === 'ia'
-                      ? '· IA'
+                      ? 'ï¿½ IA'
                       : ''}
                 </div>
               </div>

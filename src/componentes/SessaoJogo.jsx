@@ -202,7 +202,7 @@ export default function SessaoJogo({
         <div className="rodape-texto">
           {feedback ? (
             <>
-              <strong>{feedback.ok ? '✓ Correto!' : 'âœ• Atenção'}</strong>
+              <strong>{feedback.ok ? "\u2713 Correto!" : String.fromCodePoint(0x274C)+" Aten\u00E7\u00E3o"}</strong>
               <p>{feedback.texto}</p>
             </>
           ) : (

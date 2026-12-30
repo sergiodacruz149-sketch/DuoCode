@@ -91,10 +91,10 @@ export default function ShareLifeModal({
 
   const inviteMessage = useMemo(
     () => [
-      "?? Estás a curtir programação? Vem subir de nível no DuoCode (criado por Sérgio Da Cruz / DC)! ??",
-      "?? Desafios de lógica, código e IA com a Coruja Mentor — grátis no site ou no Android:",
-      "?? Baixar APK oficial: " + APK_RELEASE_URL,
-      "?? Jogar agora: " + shareUrl,
+      "?? Estás a curtir programação? Vem subir de nível no DuoCode (criado por Sérgio Da Cruz / DC)! 🚀",
+      "💻 Desafios de lógica, código e IA com a Coruja Mentor — grátis no site ou no Android:",
+      "📲 Baixar APK oficial: " + APK_RELEASE_URL,
+      "🌐 Jogar agora: " + shareUrl,
     ].join("\n"),
     [shareUrl]
   );
@@ -155,14 +155,14 @@ export default function ShareLifeModal({
       <div className="dc-share-card">
         <div className="dc-share-top">
           <div>
-            <span className="dc-share-badge">?? +1 Vida Extra • Sem Anúncios</span>
+            <span className="dc-share-badge">💚 +1 Vida Extra • Sem Anúncios</span>
             <h3 className="dc-share-title">Partilha o DuoCode com a tropa!</h3>
             <p className="dc-share-sub">Completa 5 partilhas — ou fecha no X para resgatar +1 vida agora.</p>
           </div>
           <button type="button" onClick={() => finishWithLife("fechar_x")} className="dc-share-close" title="Resgatar +1 vida e fechar">✕</button>
         </div>
         <div className="dc-share-progress-wrap">
-          <div className="dc-share-progress-head"><span>? Progresso</span><span>{count} / {GOAL}</span></div>
+          <div className="dc-share-progress-head"><span>⚡ Progresso</span><span>{count} / {GOAL}</span></div>
           <div className="dc-share-bar"><div className="dc-share-bar-fill" style={{ width: `%` }} /></div>
         </div>
         <div className="dc-share-preview">{inviteMessage}</div>
@@ -171,10 +171,10 @@ export default function ShareLifeModal({
         ) : (
           <>
             <div className="dc-share-grid">
-              <button type="button" onClick={() => openExternal(whatsappHref)} className="dc-share-btn dc-btn-wa">?? WhatsApp</button>
-              <button type="button" onClick={() => openExternal(facebookHref)} className="dc-share-btn dc-btn-fb">?? Facebook</button>
-              <button type="button" onClick={() => openExternal(smsHref)} className="dc-share-btn dc-btn-sms">? SMS</button>
-              <button type="button" onClick={() => setShowMoreApps((v) => !v)} className="dc-share-btn dc-btn-more">? Outros apps</button>
+              <button type="button" onClick={() => openExternal(whatsappHref)} className="dc-share-btn dc-btn-wa">💬 WhatsApp</button>
+              <button type="button" onClick={() => openExternal(facebookHref)} className="dc-share-btn dc-btn-fb">📘 Facebook</button>
+              <button type="button" onClick={() => openExternal(smsHref)} className="dc-share-btn dc-btn-sms">✉ SMS</button>
+              <button type="button" onClick={() => setShowMoreApps((v) => !v)} className="dc-share-btn dc-btn-more">✨ Outros apps</button>
             </div>
             {showMoreApps && (
               <div className="dc-share-picker">
@@ -189,7 +189,7 @@ export default function ShareLifeModal({
               </div>
             )}
             <button type="button" onClick={handleCopyInvite} className="dc-share-copy">
-              {copied ? "? Convite copiado! (+1)" : "?? Copiar convite chamativo (site + APK)"}
+              {copied ? "? Convite copiado! (+1)" : "📋 Copiar convite chamativo (site + APK)"}
             </button>
           </>
         )}
