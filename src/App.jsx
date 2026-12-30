@@ -1,4 +1,5 @@
 ﻿import { DuoCodeDownloadBubble } from "./components/DuoCodeDownloadBubble";
+import { executarCodigoLivre } from "./servicos/runnerLivre.js";
 import { useEffect, useRef, useState } from 'react'
 import { getLogado, setLogado, logout, buscarUsuario, salvarUsuario } from './database/db.js'
 import './estilos/global.css'
@@ -431,12 +432,12 @@ function App() {
     triggerMascot('determined', 2500)
   }
 
-  function executarCodigo() {
+  async function executarCodigo() {
     setExecutado(true)
     triggerMascot('thinking', 1200)
-
+    const codigoAtual = codigo[curso.id] ?? cursos.find((c) => c.id === curso.id)?.template ?? ''
     if (curso.id === 'js') {
-      const resultado = testarJavaScript(codigo[curso.id] || 'console.log("Olá, DuoCode!")')
+      const resultado = testarJavaScript(codigoAtual || 'console.log("Olá, DuoCode!")')
       setSaida(resultado)
       const pareceErro = /erro|error|referenceerror|syntaxerror|typeerror/i.test(String(resultado))
       if (pareceErro) {
@@ -448,13 +449,19 @@ function App() {
         tocarSomJogo('xp', somAtivo)
         triggerMascot('excited', 3000)
       }
+      return
+    }
+    tocarSomJogo('clique', somAtivo)
+    setSaida('A executar ' + curso.nome + '...')
+    const res = await executarCodigoLivre({ cursoId: curso.id, codigo: codigoAtual })
+    setSaida(res.saida || 'Execução concluída.')
+    if (!res.ok) {
+      errorStreakRef.current += 1
+      tocarSomJogo('erro', somAtivo)
+      triggerMascot(errorStreakRef.current >= 3 ? 'bugPanic' : 'angryThinking', 4000)
     } else {
-      tocarSomJogo('clique', somAtivo)
-      setSaida(
-        'Código guardado localmente. Para executar ' +
-          curso.nome +
-          ' usa "Avaliar com IA" ou o interpretador do ambiente.'
-      )
+      errorStreakRef.current = 0
+      tocarSomJogo('xp', somAtivo)
       triggerMascot('determined', 3000)
     }
   }
