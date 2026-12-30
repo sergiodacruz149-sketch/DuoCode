@@ -183,7 +183,7 @@ function respostaContextualLocal({ curso, codigo, enunciado, perguntaTutor }) {
       ok: true,
       offline: true,
       aprovado: true,
-      pontuacao: 88,
+      pontuacao: null,
       mascoteState: 'enthusiastic',
       feedback:
         `Resumo de "${tema}" (${curso.nome}):\n` +

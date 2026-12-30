@@ -382,7 +382,7 @@ app.post('/api/ai/grade', async (req, res) => {
     if (!rawText) {
       return res.json({
         ok: true,
-        fallback: true,
+        fallback: false,
         aprovado: false,
         pontuacao: null,
         mascoteState: 'curious',
